@@ -28,7 +28,7 @@ traffic:
   # but not completely blocked.
   vehicle_every_s:
     offpeak: 3.0
-    peak: 1.0
+    peak: 1.5
 
 # Drones
 drones:

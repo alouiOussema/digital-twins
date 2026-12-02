@@ -69,10 +69,12 @@ def generate_trips(net_file: Path, out_dir: Path, vtypes_file: Path, duration_s:
 
 def run_sumo(net_file: Path, trips_files: list[Path], vtypes_file: Path, out_dir: Path,
              duration_s: int, stats_interval_s: int, seed: int,
-             log_file: Path | None = None) -> tuple[Path, Path]:
+             log_file: Path | None = None,
+             extra_args: list[str] | None = None) -> tuple[Path, Path]:
     """Run SUMO and return the paths of its two output files.
 
     log_file: if given, SUMO's report goes there instead of the screen.
+    extra_args: more SUMO options (e.g. a weight file for AI routing in S3).
     """
     edgedata_file = out_dir / "edgedata.xml"
     tripinfo_file = out_dir / "tripinfo.xml"
@@ -102,6 +104,7 @@ def run_sumo(net_file: Path, trips_files: list[Path], vtypes_file: Path, out_dir
         "--no-step-log",
         "--no-warnings",
         "--duration-log.statistics",
+        *(extra_args or []),
     ], check=True, stdout=log, stderr=subprocess.STDOUT if log else None)
     if log:
         log.close()

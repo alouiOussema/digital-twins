@@ -3,6 +3,10 @@
     S1_ground_only    all deliveries by van
     S2_ground_drones  same traffic, but eligible deliveries are flown by drones
                       (see drone_routes.py) and those vans are removed from SUMO
+    S3_ai_optimized   the AI model forecasts street speeds; an optimizer (OR-Tools)
+                      chooses drone or van for each delivery to minimise total
+                      delivery time; vehicles route around streets forecast slow
+                      (see src/route_planning/)
 
 For each seed, both scenarios use exactly the same random trips, so the only
 difference is the drones. Each scenario run is saved to the database
@@ -10,7 +14,8 @@ difference is the drones. Each scenario run is saved to the database
 scenario_indicators), and a comparison table is printed.
 
 Run it from the project root, inside the container:
-    python -m src.scenarios.run_scenarios                   # seeds 1-5, peak hour
+    python -m src.scenarios.run_scenarios                   # S1, S2, S3, seeds 1-5
+    python -m src.scenarios.run_scenarios --scenarios S3_ai_optimized
     python -m src.scenarios.run_scenarios --seeds 1 2       # quicker
     python -m src.scenarios.run_scenarios --no-db
 
@@ -28,6 +33,10 @@ import pandas as pd
 from src.air_mobility.drone_entities import load_world, local_map_for_area
 from src.ground_traffic.simulate_traffic import (
     VEHICLE_TYPES, generate_trips, read_traffic_stats, read_vehicle_trips, run_sumo,
+)
+from src.route_planning.assign_deliveries import Delivery, optimize
+from src.route_planning.speed_forecast import (
+    TravelTimeEstimator, build_forecast, write_weight_file,
 )
 from src.scenarios.drone_routes import (
     dispatch_settings, dispatch_to_drones, read_van_deliveries, write_remaining_vans,
@@ -126,7 +135,24 @@ def save_run(scenario: str, level: str, seed: int, stats, trips, drones, positio
     return run_id
 
 
-def run_seed(seed: int, level: str, scenarios: list[str], net, speed_limits, args) -> list[dict]:
+def van_deliveries_with_estimates(van_file: Path, net, seed: int, settings: dict,
+                                  estimator: TravelTimeEstimator) -> list[Delivery]:
+    """The van deliveries, each with its van travel time forecast by the AI model."""
+    edges = {t.get("id"): (t.get("from"), t.get("to"))
+             for t in ET.parse(van_file).getroot().iter("trip")}
+    deliveries = []
+    for req in read_van_deliveries(van_file, net, seed, settings["parcel_weight_kg"]):
+        from_edge, to_edge = edges[req.vehicle_id]
+        van_time = estimator.estimate(from_edge, to_edge, req.request_s)
+        if van_time is None:
+            continue
+        deliveries.append(Delivery(req.vehicle_id, req.request_s, req.dest_lat,
+                                   req.dest_lon, req.payload_kg, van_time))
+    return deliveries
+
+
+def run_seed(seed: int, level: str, scenarios: list[str], net, speed_limits, args,
+             ai: dict | None = None) -> list[dict]:
     config = load_config()
     traffic = config["traffic"]
     net_file = PROJECT_ROOT / config["paths"]["city_map"] / "city.net.xml"
@@ -148,23 +174,41 @@ def run_seed(seed: int, level: str, scenarios: list[str], net, speed_limits, arg
         out_dir.mkdir(exist_ok=True)
         drones = positions = pd.DataFrame()
         trips_files = [car_file, van_file]
+        scenario_cfg = config["scenarios"][scenario]
+        extra_args = []
 
-        if config["scenarios"][scenario].get("drones"):
+        if scenario_cfg.get("drones"):
             world = load_world(config)
             settings = dispatch_settings(config["drones"])
-            requests = read_van_deliveries(van_file, net, seed, settings["parcel_weight_kg"])
-            drones, positions = dispatch_to_drones(requests, world, local_map_for_area(config),
-                                                   settings)
+            if scenario_cfg.get("ai_routing"):
+                # S3: the optimizer decides, using van times forecast by the AI model
+                deliveries = van_deliveries_with_estimates(van_file, net, seed, settings,
+                                                           ai["estimator"])
+                drones, positions, info = optimize(
+                    deliveries, world, local_map_for_area(config),
+                    {**settings, "max_wait_s": settings["max_wait_s"] * 2})
+                print(f"   {scenario}: optimizer {info['status']}, "
+                      f"{len(drones)}/{len(deliveries)} deliveries by drone")
+            else:
+                requests = read_van_deliveries(van_file, net, seed, settings["parcel_weight_kg"])
+                drones, positions = dispatch_to_drones(requests, world,
+                                                       local_map_for_area(config), settings)
             remaining_file = out_dir / "trips_delivery_van.xml"
             removed = set(drones["vehicle_id"]) if not drones.empty else set()
             write_remaining_vans(van_file, remaining_file, removed)
             trips_files = [car_file, remaining_file]
 
+        if scenario_cfg.get("ai_routing"):
+            # vehicles choose their route with the travel times forecast by the AI model
+            extra_args = ["--weight-files", str(ai["weight_file"]),
+                          "--weight-attribute", "traveltime"]
+
         print(f"   {scenario}: running SUMO...", end=" ", flush=True)
         # SUMO's own report is long: keep it in a file instead of the screen
         edgedata, tripinfo = run_sumo(net_file, trips_files, vtypes_file, out_dir,
                                       traffic["sim_duration_s"], traffic["stats_interval_s"],
-                                      seed, log_file=out_dir / "sumo_log.txt")
+                                      seed, log_file=out_dir / "sumo_log.txt",
+                                      extra_args=extra_args)
         stats = read_traffic_stats(edgedata)
         trips = read_vehicle_trips(tripinfo)
         vans_in_traffic = count_trips([trips_files[1]])
@@ -198,22 +242,37 @@ def main() -> None:
     parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
     parser.add_argument("--level", default="peak",
                         choices=list(config["traffic"]["vehicle_every_s"]))
-    parser.add_argument("--scenarios", nargs="+", default=["S1_ground_only", "S2_ground_drones"],
+    parser.add_argument("--scenarios", nargs="+", default=list(config["scenarios"]),
                         choices=list(config["scenarios"]))
+    parser.add_argument("--model", default="random_forest_v1",
+                        help="congestion model used by S3 (default: random_forest_v1)")
     parser.add_argument("--no-db", action="store_true", help="don't write to the database")
     args = parser.parse_args()
-
-    if "S3_ai_optimized" in args.scenarios:
-        raise SystemExit("S3 is not implemented yet: run S1 and S2 for now")
 
     net_file = PROJECT_ROOT / config["paths"]["city_map"] / "city.net.xml"
     net = sumolib.net.readNet(str(net_file))
     speed_limits = pd.Series({e.getID(): e.getSpeed() for e in net.getEdges()})
 
+    ai = None
+    if any(config["scenarios"][s].get("ai_routing") for s in args.scenarios):
+        traffic = config["traffic"]
+        print(f"Forecasting street speeds with {args.model}...")
+        forecast = build_forecast(net, args.model, traffic["sim_duration_s"],
+                                  traffic["stats_interval_s"], args.level)
+        out_dir = PROJECT_ROOT / config["paths"]["generated"] / "scenarios"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        ai = {
+            "weight_file": write_weight_file(forecast, out_dir / f"forecast_{args.level}.xml",
+                                             traffic["stats_interval_s"]),
+            "estimator": TravelTimeEstimator(net, forecast, traffic["stats_interval_s"]),
+        }
+        slow = (forecast["speed_ms"] < 5).mean()
+        print(f"   {len(forecast)} forecasts, {slow:.1%} below 18 km/h")
+
     results = []
     for seed in args.seeds:
         print(f"Seed {seed} ({args.level}):")
-        results.extend(run_seed(seed, args.level, args.scenarios, net, speed_limits, args))
+        results.extend(run_seed(seed, args.level, args.scenarios, net, speed_limits, args, ai))
 
     results = pd.DataFrame(results)
     out_dir = PROJECT_ROOT / config["paths"]["generated"] / "scenarios"

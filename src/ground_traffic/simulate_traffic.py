@@ -68,8 +68,12 @@ def generate_trips(net_file: Path, out_dir: Path, vtypes_file: Path, duration_s:
 
 
 def run_sumo(net_file: Path, trips_files: list[Path], vtypes_file: Path, out_dir: Path,
-             duration_s: int, stats_interval_s: int, seed: int) -> tuple[Path, Path]:
-    """Run SUMO and return the paths of its two output files."""
+             duration_s: int, stats_interval_s: int, seed: int,
+             log_file: Path | None = None) -> tuple[Path, Path]:
+    """Run SUMO and return the paths of its two output files.
+
+    log_file: if given, SUMO's report goes there instead of the screen.
+    """
     edgedata_file = out_dir / "edgedata.xml"
     tripinfo_file = out_dir / "tripinfo.xml"
     detectors_file = out_dir / "detectors.xml"
@@ -81,7 +85,9 @@ def run_sumo(net_file: Path, trips_files: list[Path], vtypes_file: Path, out_dir
         f'</additional>\n',
         encoding="utf-8",
     )
-    print(f"Running SUMO for {duration_s} simulated seconds...")
+    log = open(log_file, "w") if log_file else None
+    if not log:
+        print(f"Running SUMO for {duration_s} simulated seconds...")
     subprocess.run([
         "sumo",
         "--net-file", str(net_file),
@@ -96,7 +102,9 @@ def run_sumo(net_file: Path, trips_files: list[Path], vtypes_file: Path, out_dir
         "--no-step-log",
         "--no-warnings",
         "--duration-log.statistics",
-    ], check=True)
+    ], check=True, stdout=log, stderr=subprocess.STDOUT if log else None)
+    if log:
+        log.close()
     return edgedata_file, tripinfo_file
 
 

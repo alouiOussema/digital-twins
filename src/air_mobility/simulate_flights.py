@@ -85,13 +85,17 @@ def fly(mission: Mission, path: list[tuple[float, float]], world: DroneWorld,
 
     times = []
     t = t0
-    while t < arrival:
+    while t < arrival - 0.1:   # stop early enough that the last two times stay distinct
         times.append(t)
         t += spec.position_log_every_s
     times.append(arrival)
 
     positions = []
+    seen = set()
     for t in times:
+        if round(t, 1) in seen:   # never log two positions at the same (rounded) time
+            continue
+        seen.add(round(t, 1))
         x, y, alt = position_at(t)
         lat, lon = local.to_latlon(x, y)
         positions.append({

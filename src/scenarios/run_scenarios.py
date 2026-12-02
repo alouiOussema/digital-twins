@@ -96,10 +96,17 @@ def compute_indicators(stats: pd.DataFrame, trips: pd.DataFrame, drones: pd.Data
 
 def save_run(scenario: str, level: str, seed: int, stats, trips, drones, positions,
              indicators: dict) -> int:
-    from src.shared.database import finish_run, start_run, write_table
+    from sqlalchemy import text
 
-    run_id = start_run(scenario, config=load_config(),
-                       notes=f"scenario run, level={level}, seed={seed}")
+    from src.shared.database import finish_run, get_engine, start_run, write_table
+
+    notes = f"scenario run, level={level}, seed={seed}"
+    # Running the same scenario and seed again replaces the old run
+    # (its rows in the other tables are deleted with it)
+    with get_engine().begin() as conn:
+        conn.execute(text("DELETE FROM runs WHERE scenario = :s AND notes = :n"),
+                     {"s": scenario, "n": notes})
+    run_id = start_run(scenario, config=load_config(), notes=notes)
     try:
         write_table(stats.assign(run_id=run_id), "traffic_stats")
         write_table(trips.assign(run_id=run_id), "vehicle_trips")

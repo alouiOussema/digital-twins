@@ -8,10 +8,10 @@
 # Default: Cergy-Préfecture. Replace with the area the team chooses.
 area:
   name: Cergy-Prefecture
-  south: 49.034678
-  west: 2.084355
-  north: 49.037731
-  east: 2.076175
+  south: 49.0280
+  west: 2.0580
+  north: 49.0440
+  east: 2.0880
 
 # Where scripts write the files they generate (ignored by Git)
 paths:

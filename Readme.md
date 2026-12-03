@@ -111,3 +111,31 @@ src/
 | S1 | Conventional ground transport, no drones |
 | S2 | Ground transport plus drone parcel delivery |
 | S3 | AI traffic prediction and optimized ground–air mobility |
+## Dashboard
+
+The dashboard reads the results stored in the database and shows them in five tabs:
+**Overview** (S2 and S3 compared with S1), **City map** (streets coloured by
+congestion, drone flights, hubs, no-fly zone), **Scenarios** (every indicator,
+averaged over the seeds), **AI model** (accuracy against the baseline) and
+**Decision** (rank the scenarios with your own priorities).
+
+Fill the database first (each step needs the previous one):
+
+```
+python -m src.ground_traffic.import_city_map
+python -m src.ground_traffic.collect_data
+python -m src.congestion_prediction.prepare_data
+python -m src.congestion_prediction.train_model
+python -m src.congestion_prediction.evaluate_model
+python -m src.scenarios.run_scenarios
+```
+
+Then start the dashboard inside the container and open http://localhost:8501:
+
+```
+streamlit run src/dashboard/app.py --server.address 0.0.0.0
+```
+
+Without a `.env` or when the database can't be reached, the dashboard shows
+**sample data** (clearly marked in the sidebar) so it can still be opened and demoed.
+Force a source with `DASHBOARD_DATA=db` or `DASHBOARD_DATA=sample`.

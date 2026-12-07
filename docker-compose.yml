@@ -6,5 +6,19 @@ services:
     volumes:
       - .:/app                          # your project folder, shared live with the container
     ports:
-      - "8501:8501"                     # Streamlit dashboard, for later
+      - "8000:8000"                     # dashboard API (and the built React app)
     command: sleep infinity             # keeps the container running so we can work inside it
+
+  web:
+    image: node:22-alpine               # only for the React dashboard (frontend/)
+    working_dir: /web
+    volumes:
+      - ./frontend:/web
+      - /web/node_modules               # keeps Linux node_modules inside the container
+    environment:
+      - API_URL=http://app:8000         # the dev server forwards /api to the app container
+    ports:
+      - "5173:5173"
+    command: sh -c "npm install --no-audit --no-fund && npm run dev"
+    depends_on:
+      - app

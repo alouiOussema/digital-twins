@@ -1,4 +1,4 @@
-"""Tests of the dashboard calculations and sample data (no database, no Streamlit).
+"""Tests of the dashboard calculations and sample data (no database needed).
 
 Run inside the container:
     python -m pytest tests/test_dashboard.py -v

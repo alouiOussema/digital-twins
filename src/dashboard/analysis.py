@@ -1,4 +1,4 @@
-"""Calculations behind the dashboard (no Streamlit here, so they can be tested).
+"""Calculations behind the dashboard, used by the API (src/api/main.py).
 
     scenario_summary   mean and spread of each indicator, per scenario, over seeds
     change_vs_baseline how much better or worse each scenario is than S1

@@ -25,7 +25,7 @@ export default function Scenarios({ meta, summary }: { meta: Meta; summary: Summ
         type: "scatter", mode: "markers", name: shortLabel(scenarioLabel(meta, s)),
         x: rows.map(() => shortLabel(scenarioLabel(meta, s))), y: rows.map((r) => r.value),
         text: rows.map((r) => `Day ${r.seed}`), hovertemplate: "%{text}: %{y:,.1f}<extra></extra>",
-        marker: { size: 12, color: scenarioColor(s), opacity: 0.8, line: { width: 1, color: "#fff" } },
+        marker: { size: 12, color: scenarioColor(s), opacity: 0.9, line: { width: 1, color: "#0a1a3a" } },
       };
     });
   }, [perSeed.data, summary, meta]);
@@ -67,11 +67,11 @@ export default function Scenarios({ meta, summary }: { meta: Meta; summary: Summ
                   // times are charted in minutes, like the labels
                   y: cells.map((c) => (c?.mean == null ? null : info?.unit === "s" ? c.mean / 60 : c.mean)),
                   error_y: { type: "data", array: cells.map((c) => (info?.unit === "s" ? (c?.std ?? 0) / 60 : c?.std ?? 0)),
-                    color: "#8a938d", thickness: 1.2, width: 6 },
+                    color: "#e8f1ff", thickness: 1.2, width: 6 },
                   marker: { color: summary.scenarios.map(scenarioColor) },
                   text: cells.map((c) => formatValue(c?.mean, info)),
                   textposition: "inside", insidetextanchor: "start",
-                  textfont: { color: "#ffffff", family: "Barlow Semi Condensed, Barlow, sans-serif", size: 15 },
+                  textfont: { color: "#06122b", family: "Barlow Semi Condensed, Barlow, sans-serif", size: 15 },
                   hovertemplate: "%{x}: %{text}<extra></extra>",
                 }]}
                 layout={{ margin: { l: 44, r: 8, t: 16, b: 32 }, showlegend: false, bargap: 0.45,

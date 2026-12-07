@@ -1,17 +1,23 @@
-/* Palette taken from French topographic maps: paper, ink, road red, water blue, woodland green */
+/* Mission control: deep navy room, neon traffic, cyan drones */
 :root {
-  --paper: #f2f4ef;
-  --paper-2: #e7ebe3;
-  --panel: #fbfcf9;
-  --ink: #1e2823;
-  --muted: #5d6762;
-  --rule: #cfd6cc;
-  --road: #b42a2a;
-  --air: #2a68a8;
-  --wood: #4e8a45;
-  --good: #2f7a3a;
-  --bad: #b42a2a;
-  --focus: #2a68a8;
+  --paper: #0a1a3a;        /* page: deep navy, never black */
+  --paper-2: #0d2149;      /* side rail */
+  --panel: #102a5c;        /* raised panels */
+  --ink: #e8f1ff;
+  --muted: #93abd8;
+  --rule: #23437e;
+  --glow: rgba(34, 211, 238, 0.35);
+  --cyan: #22d3ee;         /* drones, live, focus */
+  --violet: #b57cff;       /* AI */
+  --flow: #34e39b;
+  --amber: #ffc53d;
+  --hot: #ff3d71;
+  --road: var(--hot);
+  --air: var(--cyan);
+  --wood: var(--flow);
+  --good: #4cf0a8;
+  --bad: #ff6b8b;
+  --focus: var(--cyan);
 
   --head: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
   --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -24,22 +30,7 @@
   --s6: 2.25rem;
   --s7: 3.5rem;
 
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #161c19;
-    --paper-2: #1d2420;
-    --panel: #1a211d;
-    --ink: #e4e9e2;
-    --muted: #9aa59e;
-    --rule: #333d37;
-    --good: #6fbf73;
-    --bad: #ec7a6e;
-    --focus: #79aee6;
-    color-scheme: dark;
-  }
+  color-scheme: dark;
 }
 
 *,
@@ -51,7 +42,13 @@
 html,
 body {
   margin: 0;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse 80% 45% at 70% -10%, rgba(34, 211, 238, 0.16), transparent 70%),
+    linear-gradient(rgba(147, 171, 216, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(147, 171, 216, 0.06) 1px, transparent 1px);
+  background-size: auto, 40px 40px, 40px 40px;
+  background-attachment: fixed;
   color: var(--ink);
   font: 400 16px/1.5 var(--body);
   font-variant-numeric: tabular-nums;
@@ -132,8 +129,9 @@ a {
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  border: 3px solid var(--ink);
-  background: radial-gradient(circle, var(--air) 0 28%, transparent 30%);
+  border: 3px solid var(--cyan);
+  background: radial-gradient(circle, var(--cyan) 0 28%, transparent 30%);
+  box-shadow: 0 0 14px var(--glow);
 }
 
 .brand-name {
@@ -168,8 +166,9 @@ a {
 }
 
 .rail nav a[aria-current="page"] {
-  background: var(--ink);
-  color: var(--paper);
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.22), rgba(34, 211, 238, 0.04));
+  box-shadow: inset 3px 0 0 var(--cyan);
+  color: var(--ink);
 }
 
 .nav-label {
@@ -191,12 +190,31 @@ a {
 }
 
 .source {
-  padding-left: var(--s3);
-  border-left: 3px solid var(--wood);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
 }
 
-.source-sample {
-  border-left-color: #c08a1e;
+.source::before {
+  content: "";
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--flow);
+  box-shadow: 0 0 10px var(--flow);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.source-sample::before {
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
 }
 
 .source-note {
@@ -321,13 +339,73 @@ h2 {
 
 /* ------------------------------------------------------------ overview */
 
+.vitals {
+  display: grid;
+  gap: var(--s3);
+}
+
+.vitals-status {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.live-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--flow);
+  box-shadow: 0 0 10px var(--flow);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.vitals dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--s4);
+}
+
+.vital {
+  --tone: var(--muted);
+  padding: var(--s4) var(--s4) var(--s3);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 18%, transparent), rgba(16, 42, 92, 0.6) 70%);
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--rule));
+  border-radius: 12px;
+}
+
+.vital-cyan { --tone: var(--cyan); }
+.vital-flow { --tone: var(--flow); }
+.vital-violet { --tone: var(--violet); }
+.vital-steel { --tone: #8fa8d6; }
+
+.vital dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.vital dd {
+  margin: 0;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 2.4rem;
+  line-height: 1.1;
+  color: var(--tone);
+  text-shadow: 0 0 20px color-mix(in srgb, var(--tone) 60%, transparent);
+}
+
 .findings {
   display: grid;
   gap: var(--s3);
   font-size: 1.2rem;
-  max-width: 60ch;
-  padding-left: var(--s4);
-  border-left: 3px solid var(--ink);
+  max-width: 62ch;
+  padding: var(--s4) var(--s5);
+  background: rgba(16, 42, 92, 0.75);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: inset 3px 0 0 var(--cyan);
 }
 
 .league {
@@ -344,7 +422,7 @@ h2 {
 }
 
 .league thead th {
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 2px solid var(--rule);
   padding-bottom: var(--s3);
 }
 
@@ -360,6 +438,7 @@ h2 {
   font-size: 1.6rem;
   color: var(--accent);
   line-height: 1;
+  text-shadow: 0 0 18px var(--accent);
 }
 
 .scen-name {
@@ -454,7 +533,9 @@ h2 {
 
 .segmented button[aria-checked="true"] {
   background: var(--accent);
-  color: #fff;
+  color: #06122b;
+  font-weight: 600;
+  box-shadow: 0 0 16px var(--accent);
 }
 
 .map-layout {
@@ -466,9 +547,10 @@ h2 {
 
 .map-frame {
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: 14px;
   overflow: hidden;
-  background: var(--panel);
+  background: #0b1630;
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.15), 0 20px 60px rgba(3, 10, 30, 0.55);
 }
 
 .player {
@@ -485,18 +567,19 @@ h2 {
   height: 3rem;
   border-radius: 50%;
   border: 0;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--cyan);
+  color: #06122b;
   font-size: 1.1rem;
+  box-shadow: 0 0 20px var(--glow);
 }
 
 .play:hover {
-  background: var(--air);
+  background: #67e8f9;
 }
 
 .player input[type="range"] {
   flex: 1;
-  accent-color: var(--ink);
+  accent-color: var(--cyan);
 }
 
 .clock {
@@ -505,6 +588,8 @@ h2 {
   font-size: 1.8rem;
   min-width: 4.5ch;
   text-align: right;
+  color: var(--cyan);
+  text-shadow: 0 0 14px var(--glow);
 }
 
 .readout {
@@ -514,8 +599,10 @@ h2 {
 }
 
 .readout div {
-  border-bottom: 1px solid var(--rule);
-  padding-bottom: var(--s3);
+  padding: var(--s3) var(--s4);
+  background: rgba(16, 42, 92, 0.75);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
 }
 
 .readout dt {
@@ -575,13 +662,13 @@ h2 {
 }
 
 .chip:has(input:checked) {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
+  background: rgba(34, 211, 238, 0.16);
+  border-color: var(--cyan);
+  color: var(--ink);
 }
 
 .chip input {
-  accent-color: var(--paper);
+  accent-color: var(--cyan);
   margin: 0;
 }
 
@@ -637,7 +724,8 @@ h2 {
 .data thead th,
 .breakdown thead th {
   font-weight: 600;
-  border-bottom: 2px solid var(--ink);
+  color: var(--muted);
+  border-bottom: 2px solid var(--rule);
 }
 
 .data tbody th,
@@ -690,7 +778,7 @@ h2 {
 }
 
 .weight input {
-  accent-color: var(--ink);
+  accent-color: var(--cyan);
 }
 
 .weight-value {
@@ -701,9 +789,9 @@ h2 {
 .recommendation {
   padding: var(--s5);
   border-radius: 10px;
-  background: var(--panel);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 22%, transparent), rgba(16, 42, 92, 0.7) 60%);
   border: 1px solid var(--rule);
-  border-left: 8px solid var(--accent);
+  box-shadow: inset 6px 0 0 var(--accent), 0 0 30px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .rec-label {
@@ -716,6 +804,7 @@ h2 {
   font-size: clamp(1.8rem, 3.5vw, 2.6rem);
   color: var(--accent);
   line-height: 1.1;
+  text-shadow: 0 0 22px var(--accent);
 }
 
 .rec-why {
@@ -788,4 +877,11 @@ h2 {
     scroll-behavior: auto !important;
     transition: none !important;
   }
+}
+
+/* the map always fills its frame, even if Plotly measured it before the layout settled */
+.map-frame .js-plotly-plot,
+.map-frame .plot-container,
+.map-frame .svg-container {
+  width: 100% !important;
 }

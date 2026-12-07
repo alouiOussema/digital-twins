@@ -1,4 +1,5 @@
-import type { Meta, Summary } from "../types";
+import { useApi } from "../api";
+import type { Meta, Segment, Summary } from "../types";
 import { formatChange, formatValue, isImprovement, longLabel, scenarioColor, shortLabel } from "../format";
 import { bestScenario, cell, hasIndicator, scenarioLabel } from "../summary";
 
@@ -37,9 +38,37 @@ function findings(meta: Meta, summary: Summary): string[] {
 export default function Overview({ meta, summary }: { meta: Meta; summary: Summary }) {
   const rows = HEADLINE.filter((i) => hasIndicator(summary, i));
   const lines = findings(meta, summary);
+  const segments = useApi<Segment[]>("/segments");
+
+  // the twin's vital signs, for the most advanced scenario available
+  const last = summary.scenarios[summary.scenarios.length - 1];
+  const v = (i: string, s = last) => cell(summary, i, s);
+  const vansBase = v("vans_in_traffic", meta.baseline)?.mean;
+  const vansLast = v("vans_in_traffic")?.mean;
+  const vitals = [
+    { label: "Streets in the twin", value: segments.data ? segments.data.length.toLocaleString("en") : "…", tone: "steel" },
+    { label: "Drone deliveries per hour", value: formatValue(v("deliveries_by_drone")?.mean), tone: "cyan" },
+    { label: "Vans taken off the road", value: vansBase != null && vansLast != null ? formatValue(vansBase - vansLast) : "—", tone: "flow" },
+    { label: "Faster parcel delivery", value: formatChange(v("mean_delivery_time_s")?.change_pct) || "—", tone: "violet" },
+  ];
 
   return (
     <article className="page">
+      <section className="vitals" aria-label="The digital twin at a glance">
+        <p className="vitals-status">
+          <span className="live-dot" aria-hidden="true" /> {meta.area.name.replace("-", " ")} twin ·{" "}
+          {summary.seeds.length} simulated days · {shortLabel(scenarioLabel(meta, last))} shown
+        </p>
+        <dl>
+          {vitals.map((x) => (
+            <div key={x.label} className={`vital vital-${x.tone}`}>
+              <dt>{x.label}</dt>
+              <dd>{x.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
       <header className="hero">
         <h1>If some deliveries move from vans to drones, what happens to the streets of Cergy?</h1>
         <p className="lede">

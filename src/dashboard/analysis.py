@@ -51,10 +51,10 @@ DECISION_CRITERIA = {
 
 # Street colours, from free flow to jam
 CONGESTION_BANDS = [
-    ("Free flow", 0.8, "#2e9e5b"),       # speed >= 80% of the limit
-    ("Moderate", CONGESTION_RATIO, "#f2b134"),
-    ("Congested", 0.25, "#e8613c"),
-    ("Jam", 0.0, "#b3202c"),
+    ("Free flow", 0.8, "#34e39b"),       # speed >= 80% of the limit
+    ("Moderate", CONGESTION_RATIO, "#ffc53d"),
+    ("Congested", 0.25, "#ff7a3d"),
+    ("Jam", 0.0, "#ff3d71"),
 ]
 
 NOTES_PATTERN = re.compile(r"level=(\w+), seed=(\d+)")

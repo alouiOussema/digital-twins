@@ -5,8 +5,8 @@ import { clock, scenarioColor, shortLabel, longLabel } from "../format";
 import { scenarioLabel } from "../summary";
 import type { Drones, Flight, Meta, Segment, Summary, Traffic } from "../types";
 
-const DRONE = "#2a68a8";
-const NO_DATA = "#b9bdb6";
+const DRONE = "#22d3ee";
+const NO_DATA = "#2c4a80";
 const TICK_MS = 100; // animation frame
 const SIM_SECONDS_PER_TICK = 15; // one simulated hour plays in 24 s
 
@@ -104,7 +104,7 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
           lon: g.lon,
           text: g.text,
           hoverinfo: "text",
-          line: { color: g.color, width: n === "No traffic" ? 1.5 : 3.5 },
+          line: { color: g.color, width: n === "No traffic" ? 1.5 : 4 },
         };
       });
   }, [segments.data, traffic.data, interval, meta]);
@@ -119,8 +119,8 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
         name: "No-fly zone",
         lat: c.lats,
         lon: c.lons,
-        line: { color: "#b42a2a", width: 1.5 },
-        fillcolor: "rgba(180,42,42,0.12)",
+        line: { color: "#ff3d71", width: 2 },
+        fillcolor: "rgba(255,61,113,0.16)",
         hoverinfo: "name",
       };
     });
@@ -132,8 +132,8 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
       lon: meta.hubs.map((h) => h.lon),
       text: meta.hubs.map((h) => h.id.replace("_", " ")),
       textposition: "top right",
-      textfont: { size: 12, color: "#1e2823" },
-      marker: { size: 15, color: "#1e2823" },
+      textfont: { size: 13, color: "#e8f1ff" },
+      marker: { size: 16, color: "#ffffff" },
       hoverinfo: "text",
     };
     return [...zones, hubs];
@@ -159,7 +159,10 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
       inAir: pos.lat.length,
       droneTraces: [
         { type: "scattermap", mode: "lines", name: "Drone trails", lat: trailLat, lon: trailLon,
-          line: { color: DRONE, width: 2 }, opacity: 0.6, hoverinfo: "skip", showlegend: false },
+          line: { color: DRONE, width: 2.5 }, opacity: 0.7, hoverinfo: "skip", showlegend: false },
+        // a soft halo under each drone so it glows on the dark map
+        { type: "scattermap", mode: "markers", name: "Drone glow", lat: pos.lat, lon: pos.lon,
+          marker: { size: 26, color: DRONE, opacity: 0.25 }, hoverinfo: "skip", showlegend: false },
         { type: "scattermap", mode: "markers", name: "Drones in the air", lat: pos.lat, lon: pos.lon,
           text: pos.text, hoverinfo: "text",
           marker: { size: 11, color: DRONE } },
@@ -173,10 +176,13 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
       margin: { l: 0, r: 0, t: 0, b: 0 },
       uirevision: "keep-zoom",
       showlegend: true,
-      legend: { x: 0.01, y: 0.99, bgcolor: "rgba(242,244,239,0.92)", font: { color: "#1e2823" } },
+      legend: { x: 0.01, y: 0.99, bgcolor: "rgba(10,26,58,0.85)", bordercolor: "#23437e", borderwidth: 1,
+        font: { color: "#e8f1ff" } },
       map: {
-        style: "carto-positron",
-        zoom: 13.6,
+        style: "carto-darkmatter",
+        zoom: 14,
+        pitch: 45, // tilted, like looking over the district from a drone
+        bearing: -12,
         center: { lat: (area.south + area.north) / 2, lon: (area.west + area.east) / 2 },
       },
     }),
@@ -270,7 +276,7 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
                     xaxis: { title: { text: "minutes" }, range: [0, end / 60] },
                     yaxis: { ticksuffix: " %", rangemode: "tozero" },
                     shapes: [{ type: "line", x0: time / 60, x1: time / 60, y0: 0, y1: 1, yref: "paper",
-                      line: { color: "#1e2823", width: 1, dash: "dot" } }],
+                      line: { color: "#22d3ee", width: 1.5, dash: "dot" } }],
                   }} />
               </div>
             )}

@@ -3,7 +3,7 @@ import { useApi } from "../api";
 import Plot from "../components/Plot";
 import type { Meta, ModelRow, Prediction } from "../types";
 
-const MODEL_COLORS = ["#4e8a45", "#2a68a8", "#6f4bae", "#c08a1e"];
+const MODEL_COLORS = ["#22d3ee", "#b57cff", "#34e39b", "#ffc53d"];
 const METRICS = ["MAE", "RMSE", "MAE_peak", "MAE_offpeak"];
 const METRIC_LABELS: Record<string, string> = {
   MAE: "Average<br>error",
@@ -25,7 +25,7 @@ export default function Model({ meta }: { meta: Meta }) {
   const preds = useApi<Prediction[]>(selected ? `/models/${selected}/predictions` : null, { limit: 2500 });
 
   const colorOf = useMemo(() => {
-    const map: Record<string, string> = { baseline: "#a3a8a1" };
+    const map: Record<string, string> = { baseline: "#5e77a8" };
     (models.data?.models ?? []).filter((m) => m.model_name !== "baseline")
       .forEach((m, i) => (map[m.model_name] = MODEL_COLORS[i % MODEL_COLORS.length]));
     return map;
@@ -59,12 +59,12 @@ export default function Model({ meta }: { meta: Meta }) {
             return {
               type: "scattergl", mode: "markers", name: congested ? "Congested in reality" : "Flowing in reality",
               x: part.map((p) => p.actual_speed_ms), y: part.map((p) => p.predicted_speed_ms),
-              marker: { size: 5, opacity: 0.35, color: congested ? "#b42a2a" : "#2a68a8" },
+              marker: { size: 5, opacity: 0.45, color: congested ? "#ff3d71" : "#22d3ee" },
               hovertemplate: "real %{x:.1f} m/s · predicted %{y:.1f} m/s<extra></extra>",
             };
           }),
           { type: "scatter", mode: "lines", name: "Perfect prediction", x: [0, top], y: [0, top],
-            line: { color: "#1e2823", dash: "dash", width: 1 }, hoverinfo: "skip" },
+            line: { color: "#e8f1ff", dash: "dash", width: 1 }, hoverinfo: "skip" },
         ];
       })()
     : null;

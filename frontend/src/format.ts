@@ -1,9 +1,9 @@
 import type { IndicatorInfo } from "./types";
 
 export const SCENARIO_COLORS: Record<string, string> = {
-  S1_ground_only: "#5b6360",
-  S2_ground_drones: "#2a68a8",
-  S3_ai_optimized: "#6f4bae",
+  S1_ground_only: "#8fa8d6",   // steel: the reference
+  S2_ground_drones: "#22d3ee", // cyan: drones
+  S3_ai_optimized: "#b57cff",  // violet: AI
 };
 
 export const scenarioColor = (id: string) => SCENARIO_COLORS[id] ?? "#888888";

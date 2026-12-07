@@ -12,7 +12,7 @@ function read(): Theme {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string) => css.getPropertyValue(name).trim();
   return {
-    dark: window.matchMedia("(prefers-color-scheme: dark)").matches,
+    dark: true, // the dashboard always uses its navy "mission control" theme
     ink: v("--ink"),
     muted: v("--muted"),
     rule: v("--rule"),

@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cergy Digital Twin — Project Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #0a1a3a;
+    --paper-2: #0d2149;
+    --panel: #102a5c;
+    --ink: #e8f1ff;
+    --muted: #93abd8;
+    --rule: #23437e;
+    --cyan: #22d3ee;
+    --violet: #b57cff;
+    --steel: #8fa8d6;
+    --flow: #34e39b;
+    --amber: #ffc53d;
+    --orange: #ff7a3d;
+    --hot: #ff3d71;
+    --good: #4cf0a8;
+    --bad: #ff6b8b;
+    --head: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+    --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font: 400 17px/1.6 var(--body);
+    font-variant-numeric: tabular-nums;
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(ellipse 80% 40% at 75% -10%, rgba(34,211,238,.16), transparent 70%),
+      linear-gradient(rgba(147,171,216,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(147,171,216,.05) 1px, transparent 1px);
+    background-size: auto, 40px 40px, 40px 40px;
+    background-attachment: fixed;
+  }
+  a { color: var(--cyan); }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  h1, h2, h3, h4 { font-family: var(--head); line-height: 1.15; margin: 0; }
+  h2 { font-size: clamp(1.7rem, 3vw, 2.3rem); font-weight: 700; margin-bottom: .9rem; }
+  h3 { font-size: 1.35rem; font-weight: 600; margin: 2rem 0 .6rem; }
+  h4 { font-size: 1.1rem; font-weight: 600; margin: 1.2rem 0 .3rem; }
+  p { margin: 0 0 1rem; max-width: 72ch; }
+  ul, ol { max-width: 72ch; padding-left: 1.3rem; }
+  li { margin-bottom: .35rem; }
+  code {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: .86em;
+    background: rgba(16,42,92,.9);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: .05em .35em;
+  }
+  pre {
+    background: #071431;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    overflow-x: auto;
+    font-size: .88rem;
+    line-height: 1.55;
+  }
+  pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+  strong { font-weight: 600; }
+
+  /* layout */
+  .layout { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); }
+  .toc {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 1.6rem 1rem; background: var(--paper-2); border-right: 1px solid var(--rule);
+  }
+  .brand { display: flex; gap: .7rem; align-items: center; margin-bottom: 1.8rem; }
+  .mark {
+    width: 2rem; height: 2rem; border-radius: 50%; flex: none;
+    border: 3px solid var(--cyan); box-shadow: 0 0 14px rgba(34,211,238,.35);
+    background: radial-gradient(circle, var(--cyan) 0 28%, transparent 30%);
+  }
+  .brand b { font-family: var(--head); font-size: 1.15rem; display: block; line-height: 1.1; }
+  .brand span { color: var(--muted); font-size: .88rem; }
+  .toc ol { list-style: none; padding: 0; margin: 0; counter-reset: toc; }
+  .toc li { margin: 0; counter-increment: toc; }
+  .toc a {
+    display: flex; gap: .55rem; padding: .38rem .6rem; border-radius: 6px;
+    color: var(--ink); text-decoration: none; font-size: .95rem;
+  }
+  .toc a::before { content: counter(toc, decimal-leading-zero); color: var(--muted); font-family: var(--head); min-width: 1.5rem; }
+  .toc a:hover { background: rgba(34,211,238,.1); }
+  main { padding: 2.5rem clamp(1rem, 4vw, 3.5rem) 5rem; min-width: 0; }
+  section { padding: 3rem 0 1rem; border-top: 1px solid var(--rule); max-width: 76rem; }
+  section:first-of-type { border-top: 0; padding-top: 0; }
+  .kicker { color: var(--cyan); font-family: var(--head); font-weight: 600; font-size: 1rem; margin-bottom: .3rem; }
+
+  /* cover */
+  .cover h1 { font-size: clamp(2.3rem, 5vw, 4rem); font-weight: 700; max-width: 18ch; margin: .4rem 0 1rem; }
+  .cover .lede { font-size: 1.2rem; color: var(--muted); max-width: 62ch; }
+  .meta { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; color: var(--muted); font-size: .95rem; margin: 1.4rem 0 2rem; }
+  .meta span::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--cyan); margin-right: .45rem; vertical-align: middle; }
+
+  .vitals { display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+  .vital {
+    --tone: var(--steel);
+    padding: 1rem 1.1rem .9rem; border-radius: 12px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 18%, transparent), rgba(16,42,92,.6) 70%);
+    border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--rule));
+  }
+  .vital b { display: block; font-family: var(--head); font-size: 2.3rem; line-height: 1.1; color: var(--tone); text-shadow: 0 0 20px color-mix(in srgb, var(--tone) 55%, transparent); }
+  .vital span { color: var(--muted); font-size: .92rem; }
+  .t-cyan { --tone: var(--cyan); } .t-violet { --tone: var(--violet); } .t-flow { --tone: var(--flow); } .t-amber { --tone: var(--amber); } .t-hot { --tone: var(--hot); }
+
+  .callout {
+    padding: 1rem 1.3rem; margin: 1.2rem 0; border-radius: 12px; max-width: 72ch;
+    background: rgba(16,42,92,.75); border: 1px solid var(--rule); box-shadow: inset 3px 0 0 var(--cyan);
+  }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout.violet { box-shadow: inset 3px 0 0 var(--violet); }
+  .callout.amber { box-shadow: inset 3px 0 0 var(--amber); }
+
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1.2rem 2rem; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+  .card {
+    padding: 1.1rem 1.2rem; border-radius: 12px; background: rgba(16,42,92,.7); border: 1px solid var(--rule);
+  }
+  .card h4 { margin-top: 0; }
+  .card p { font-size: .97rem; }
+  .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+  .card ul { font-size: .97rem; }
+  .card.s1 { border-top: 4px solid var(--steel); } .card.s2 { border-top: 4px solid var(--cyan); } .card.s3 { border-top: 4px solid var(--violet); }
+  .tag { display: inline-block; font-family: var(--head); font-weight: 700; font-size: 1.5rem; line-height: 1; margin-bottom: .2rem; }
+  .s1 .tag { color: var(--steel); } .s2 .tag { color: var(--cyan); } .s3 .tag { color: var(--violet); }
+
+  /* tables */
+  .table-wrap { overflow-x: auto; margin: 1rem 0 1.4rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { text-align: left; padding: .55rem .8rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  thead th { color: var(--muted); font-weight: 600; border-bottom: 2px solid var(--rule); white-space: nowrap; }
+  tbody th { font-weight: 500; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .good { color: var(--good); font-weight: 600; }
+  .bad { color: var(--bad); font-weight: 600; }
+  .best { color: var(--cyan); font-weight: 700; }
+  .c-s1 { color: var(--steel); } .c-s2 { color: var(--cyan); } .c-s3 { color: var(--violet); }
+
+  /* pipeline */
+  .steps { list-style: none; padding: 0; counter-reset: step; display: grid; gap: .8rem; max-width: none; }
+  .steps li {
+    counter-increment: step; position: relative; margin: 0;
+    padding: .9rem 1.1rem .9rem 3.6rem; border-radius: 12px; background: rgba(16,42,92,.7); border: 1px solid var(--rule);
+  }
+  .steps li::before {
+    content: counter(step); position: absolute; left: 1rem; top: .85rem;
+    width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center;
+    font-family: var(--head); font-weight: 700; color: #06122b; background: var(--cyan); box-shadow: 0 0 14px rgba(34,211,238,.4);
+  }
+  .steps b { font-family: var(--head); font-size: 1.1rem; }
+  .steps code { white-space: nowrap; }
+  .steps p { margin: .2rem 0 0; font-size: .96rem; }
+
+  /* diagram */
+  figure { margin: 1.4rem 0; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: .5rem; }
+  .diagram { width: 100%; height: auto; display: block; background: #071431; border: 1px solid var(--rule); border-radius: 14px; }
+
+  /* views */
+  .view { display: grid; grid-template-columns: 13rem minmax(0,1fr); gap: 1.4rem; padding: 1.4rem 0; border-bottom: 1px solid var(--rule); }
+  .view:last-child { border-bottom: 0; }
+  .view h4 { margin: 0; font-size: 1.3rem; }
+  .view .route { color: var(--muted); font-size: .9rem; }
+  .view ul { margin: .2rem 0 0; }
+
+  .swatches { display: flex; flex-wrap: wrap; gap: .8rem; margin: 1rem 0; }
+  .sw { display: flex; align-items: center; gap: .5rem; font-size: .92rem; }
+  .sw i { width: 1.6rem; height: 1.6rem; border-radius: 6px; border: 1px solid rgba(255,255,255,.15); }
+
+  .timeline { list-style: none; padding: 0; border-left: 2px solid var(--rule); margin-left: .4rem; max-width: 72ch; }
+  .timeline li { position: relative; padding: 0 0 1.1rem 1.4rem; margin: 0; }
+  .timeline li::before { content: ""; position: absolute; left: -.45rem; top: .45rem; width: .75rem; height: .75rem; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  .timeline b { font-family: var(--head); font-size: 1.05rem; }
+  .timeline span { color: var(--muted); font-size: .9rem; margin-left: .4rem; }
+
+  footer { color: var(--muted); font-size: .9rem; padding-top: 2rem; border-top: 1px solid var(--rule); margin-top: 3rem; max-width: 76rem; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); }
+    .toc ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+    .grid2 { grid-template-columns: 1fr; }
+    .view { grid-template-columns: 1fr; gap: .4rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  /* printing: white paper, dark text, no sidebar */
+  @media print {
+    :root { --paper: #fff; --paper-2: #fff; --panel: #fff; --ink: #111; --muted: #444; --rule: #ccc; --cyan: #0e7490; --violet: #6d28d9; --steel: #475569; --flow: #047857; --amber: #b45309; --hot: #be123c; --good: #047857; --bad: #be123c; }
+    body { background: #fff; font-size: 11pt; }
+    .toc { display: none; }
+    .layout { display: block; }
+    main { padding: 0; }
+    section { break-inside: auto; padding-top: 1.5rem; }
+    .card, .vital, .callout, .steps li, pre, .diagram { background: #fff !important; box-shadow: none !important; }
+    .vital b, .tag { text-shadow: none; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="Contents">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <div><b>Cergy Digital Twin</b><span>Project guide</span></div>
+  </div>
+  <ol>
+    <li><a href="#summary">Summary</a></li>
+    <li><a href="#question">The question and scope</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#pipeline">The pipeline, step by step</a></li>
+    <li><a href="#traffic">Ground traffic (SUMO)</a></li>
+    <li><a href="#drones">Drone simulation</a></li>
+    <li><a href="#ai">Congestion prediction (AI)</a></li>
+    <li><a href="#scenarios">Scenarios and optimization</a></li>
+    <li><a href="#data">Database and data contract</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#dashboard">The dashboard</a></li>
+    <li><a href="#views">Dashboard views in detail</a></li>
+    <li><a href="#teamwork">How we worked</a></li>
+    <li><a href="#run">How to run it</a></li>
+    <li><a href="#limits">Limits and next steps</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ============================================================ 1 -->
+<section id="summary" class="cover">
+  <p class="kicker">CY Tech · Project 5 · IPS — supervised by Prof. Besma Zeddini</p>
+  <h1>AI-Enhanced Digital Twin for Smart City and Drone Mobility</h1>
+  <p class="lede">A virtual copy of a Cergy district that simulates road traffic and delivery drones together,
+    predicts congestion with machine learning, optimizes who delivers each parcel, and compares three mobility
+    strategies on an interactive dashboard.</p>
+  <div class="meta">
+    <span>Team of 5</span><span>12-week project</span><span>Python · SUMO · scikit-learn · OR-Tools</span><span>React · FastAPI · PostgreSQL</span>
+  </div>
+
+  <div class="vitals" aria-label="Key figures">
+    <div class="vital t-steel"><b>779</b><span>streets in the twin (real OpenStreetMap data)</span></div>
+    <div class="vital t-cyan"><b>15</b><span>scenario runs: 3 strategies × 5 simulated days</span></div>
+    <div class="vital t-violet"><b>−27.6 %</b><span>mean delivery time with AI-optimized drones (S3)</span></div>
+    <div class="vital t-flow"><b>−37 %</b><span>delivery vans in traffic with drones (S2)</span></div>
+  </div>
+
+  <div class="callout">
+    <p><strong>The answer in one paragraph.</strong> Moving parcel deliveries from vans to drones helps on both sides,
+      but not equally. Letting drones take deliveries first-come-first-served (S2) removes the most vans from the
+      streets and relieves traffic the most (−5.6 % trip time, −4.2 % congested streets). Letting an optimizer
+      decide, using the AI's traffic forecast (S3), makes parcels arrive far sooner (−27.6 % delivery time),
+      because drones are only sent where they beat the van and almost never wait. No strategy wins on everything,
+      which is why the dashboard includes a decision tool that ranks them by the city's priorities.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="question">
+  <p class="kicker">Context</p>
+  <h2>The question and the scope</h2>
+  <p><strong>Main question:</strong> if some deliveries move from vans to drones, what happens to congestion,
+    delivery time and overall mobility efficiency in a real district?</p>
+  <p>A <strong>digital twin</strong> is a virtual model of a real place that behaves like it, so ideas can be
+    tested without risk. Ours covers the Cergy-Préfecture district, about 2.2 km × 1.8 km, rebuilt from real
+    OpenStreetMap streets. Everything that moves in it is simulated, as the brief allows: no physical drones,
+    live sensors or real traffic feeds are needed.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h4>What the brief asked for</h4>
+      <ul>
+        <li>A documented digital-twin architecture</li>
+        <li>A functional urban traffic simulation with SUMO</li>
+        <li>A simplified drone mobility simulation</li>
+        <li>At least one implemented and evaluated ML model</li>
+        <li>A route optimization component</li>
+        <li>An interactive visualization dashboard</li>
+        <li>A comparison of at least three mobility scenarios</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Study area and settings (<code>config.yaml</code>)</h4>
+      <ul>
+        <li>Area: latitude 49.028 → 49.044, longitude 2.058 → 2.088</li>
+        <li>One simulated hour (3,600 s), traffic summarized every 5 minutes</li>
+        <li>Peak hour: one new vehicle every 1.5 s; off-peak: every 3 s</li>
+        <li>15 % of vehicles are delivery vans: the ones drones can replace</li>
+        <li>Drones: 15 m/s cruise, 60 m altitude, 2.5 kg max payload, 10 km range</li>
+        <li>2 drone hubs (HUB_A, HUB_B) and one no-fly zone of 250 m radius</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>The three strategies compared</h3>
+  <div class="grid3">
+    <div class="card s1"><span class="tag">S1</span><h4>Ground only</h4><p>Conventional transport: every parcel is delivered by van. This is the reference.</p></div>
+    <div class="card s2"><span class="tag">S2</span><h4>Ground + drones</h4><p>Eligible parcels (light enough, reachable) are flown by drones on a first-come-first-served basis, and those vans are removed from the traffic.</p></div>
+    <div class="card s3"><span class="tag">S3</span><h4>AI-optimized</h4><p>The AI forecasts street speeds; an optimizer chooses drone or van for each parcel to minimize total delivery time, and vehicles route around streets forecast to be slow.</p></div>
+  </div>
+  <p style="margin-top:1rem">For a fair comparison, the three strategies of a given simulated day use <strong>exactly the same random trips</strong>.
+    Each strategy is run on 5 different days (random seeds 1–5) and results are averaged.</p>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="architecture">
+  <p class="kicker">Design</p>
+  <h2>Architecture</h2>
+  <p>The system is split into modules that never call each other directly: <strong>they exchange data only through
+    one shared PostgreSQL database</strong>, following a written data contract. This let five people work in
+    parallel without blocking each other.</p>
+
+  <figure>
+    <svg class="diagram" viewBox="0 0 1100 520" role="img" aria-labelledby="archTitle">
+      <title id="archTitle">Architecture: simulation modules write to a shared database; an API reads it for the React dashboard</title>
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#93abd8"/>
+        </marker>
+      </defs>
+      <style>
+        .box { fill: #102a5c; stroke: #23437e; stroke-width: 1.5; }
+        .lbl { fill: #e8f1ff; font: 600 17px "Barlow Semi Condensed", sans-serif; }
+        .sub { fill: #93abd8; font: 400 13px Barlow, sans-serif; }
+        .grp { fill: #93abd8; font: 600 14px Barlow, sans-serif; }
+        .ln { stroke: #93abd8; stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+      </style>
+      <!-- inputs -->
+      <text class="grp" x="30" y="36">Inputs</text>
+      <rect class="box" x="30" y="50" width="200" height="64" rx="10"/><text class="lbl" x="46" y="78">OpenStreetMap</text><text class="sub" x="46" y="99">real Cergy streets</text>
+      <rect class="box" x="30" y="132" width="200" height="64" rx="10"/><text class="lbl" x="46" y="160">config.yaml</text><text class="sub" x="46" y="181">area, traffic, drones, S1–S3</text>
+      <!-- modules -->
+      <text class="grp" x="290" y="36">Simulation and AI modules (Python)</text>
+      <rect class="box" x="290" y="50" width="250" height="60" rx="10" style="stroke:#34e39b"/><text class="lbl" x="306" y="76">ground_traffic</text><text class="sub" x="306" y="96">SUMO road network and traffic</text>
+      <rect class="box" x="290" y="122" width="250" height="60" rx="10" style="stroke:#22d3ee"/><text class="lbl" x="306" y="148">air_mobility</text><text class="sub" x="306" y="168">drone missions, no-fly zones</text>
+      <rect class="box" x="290" y="194" width="250" height="60" rx="10" style="stroke:#b57cff"/><text class="lbl" x="306" y="220">congestion_prediction</text><text class="sub" x="306" y="240">speed forecast (scikit-learn)</text>
+      <rect class="box" x="290" y="266" width="250" height="60" rx="10" style="stroke:#ffc53d"/><text class="lbl" x="306" y="292">route_planning</text><text class="sub" x="306" y="312">AI routing, OR-Tools assignment</text>
+      <rect class="box" x="290" y="338" width="250" height="60" rx="10" style="stroke:#ff7a3d"/><text class="lbl" x="306" y="364">scenarios</text><text class="sub" x="306" y="384">runs S1, S2, S3 and indicators</text>
+      <!-- db -->
+      <ellipse cx="700" cy="150" rx="95" ry="20" fill="#102a5c" stroke="#22d3ee" stroke-width="1.6"/>
+      <path d="M605 150 v150 a95 20 0 0 0 190 0 v-150" fill="#102a5c" stroke="#22d3ee" stroke-width="1.6"/>
+      <ellipse cx="700" cy="150" rx="95" ry="20" fill="#14336e" stroke="#22d3ee" stroke-width="1.6"/>
+      <text class="lbl" x="700" y="215" text-anchor="middle">PostgreSQL</text>
+      <text class="sub" x="700" y="236" text-anchor="middle">hosted on Neon</text>
+      <text class="sub" x="700" y="256" text-anchor="middle">9 tables, shared</text>
+      <text class="sub" x="700" y="276" text-anchor="middle">by the whole team</text>
+      <!-- api + front -->
+      <text class="grp" x="860" y="36">Dashboard</text>
+      <rect class="box" x="860" y="130" width="210" height="72" rx="10"/><text class="lbl" x="876" y="160">FastAPI</text><text class="sub" x="876" y="182">src/api — read only, JSON</text>
+      <rect class="box" x="860" y="260" width="210" height="72" rx="10" style="stroke:#22d3ee"/><text class="lbl" x="876" y="290">React app</text><text class="sub" x="876" y="312">frontend/ — 5 views</text>
+      <rect class="box" x="860" y="390" width="210" height="60" rx="10"/><text class="lbl" x="876" y="418">Browser</text><text class="sub" x="876" y="438">professor, team, jury</text>
+      <!-- arrows -->
+      <path class="ln" d="M230 82 H290"/>
+      <path class="ln" d="M230 164 C260 164 260 152 290 152"/>
+      <path class="ln" d="M540 80 C580 80 585 160 605 170"/>
+      <path class="ln" d="M540 152 C575 152 585 190 605 195"/>
+      <path class="ln" d="M605 230 C575 230 570 224 540 224"/>
+      <path class="ln" d="M540 296 C575 296 585 270 605 265"/>
+      <path class="ln" d="M540 368 C580 368 590 300 610 300"/>
+      <path class="ln" d="M795 200 C830 200 830 166 860 166"/>
+      <path class="ln" d="M965 202 V260"/>
+      <path class="ln" d="M965 332 V390"/>
+      <text class="sub" x="300" y="440">Every module reads its settings from config.yaml and writes rows tagged with a run_id.</text>
+      <text class="sub" x="300" y="462">The AI module reads the traffic written by ground_traffic; scenarios read everything.</text>
+      <text class="sub" x="300" y="484">The dashboard only reads: it never changes simulation results.</text>
+    </svg>
+    <figcaption>Figure 1 — Modules communicate through the database, not through each other.</figcaption>
+  </figure>
+
+  <h3>Repository layout</h3>
+<pre><code>config.yaml                  every setting (area, traffic, drones, scenarios) — no values hard-coded
+database/schema.sql          the 9 tables, translated from docs/data_contract.md
+docs/data_contract.md        what each module writes: the agreement between team members
+src/
+├── shared/                  settings (.env + config.yaml) and database helpers
+├── ground_traffic/          import the city map, simulate traffic with SUMO, collect training data
+├── air_mobility/            drone world (hubs, no-fly zones), path planning, flight simulation
+├── congestion_prediction/   prepare data, train models, evaluate them
+├── route_planning/          AI speed forecast for routing, OR-Tools drone/van assignment
+├── scenarios/               run S1/S2/S3 on the same traffic, compute the indicators
+├── dashboard/               calculations and data loading used by the API
+└── api/                     FastAPI server read by the React app
+frontend/                    React + Vite + Plotly dashboard
+tests/                       pytest tests (drones, route planning, dashboard, API)
+Dockerfile, docker-compose.yml   identical environment for everyone (Python 3.12 + SUMO)</code></pre>
+
+  <h3>Technologies and why</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Need</th><th>Choice</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><th>Traffic simulation</th><td>SUMO 1.2x</td><td>Recommended by the brief; open-source microscopic simulator with per-street statistics.</td></tr>
+      <tr><th>Map data</th><td>OpenStreetMap (Overpass API) + netconvert</td><td>Real streets of Cergy, converted into a SUMO network.</td></tr>
+      <tr><th>Drones</th><td>Python + NetworkX</td><td>The brief asks for a simplified Python model; NetworkX finds the shortest safe path around no-fly zones.</td></tr>
+      <tr><th>Machine learning</th><td>scikit-learn</td><td>Random Forest and Gradient Boosting are strong on tabular data and quick to train.</td></tr>
+      <tr><th>Optimization</th><td>Google OR-Tools (CP-SAT)</td><td>Solves the drone/van assignment with fleet capacity constraints.</td></tr>
+      <tr><th>Database</th><td>PostgreSQL on Neon</td><td>One shared, hosted database for the whole team (free tier, 0.5 GB).</td></tr>
+      <tr><th>Dashboard</th><td>React + Vite + TypeScript, Plotly, FastAPI</td><td>Full control of the interface; the API keeps the database password out of the browser.</td></tr>
+      <tr><th>Environment</th><td>Docker</td><td>Everyone gets the same Python, SUMO and libraries, on any laptop.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="pipeline">
+  <p class="kicker">How the results are produced</p>
+  <h2>The pipeline, step by step</h2>
+  <p>All data is <strong>generated by simulation</strong>, except the street map. Each step needs the previous one.
+    Every command runs from the project root (inside the Docker container).</p>
+  <ol class="steps">
+    <li><b>Import the city map</b> — <code>python -m src.ground_traffic.import_city_map</code>
+      <p>Downloads the OpenStreetMap data inside the study area, converts it into a SUMO network with <code>netconvert</code> (car roads only, traffic lights guessed, intersections merged) and saves every street in <code>road_segments</code>.</p></li>
+    <li><b>Collect training data</b> — <code>python -m src.ground_traffic.collect_data</code>
+      <p>Runs the traffic simulation many times: 10 random seeds ("days") × peak and off-peak. Runs already in the database are skipped, so it can be stopped and restarted.</p></li>
+    <li><b>Prepare the AI dataset</b> — <code>python -m src.congestion_prediction.prepare_data</code>
+      <p>Turns <code>traffic_stats</code> into one example per street and 5-minute interval: what the street looks like now → its speed 5 minutes later.</p></li>
+    <li><b>Train the models</b> — <code>python -m src.congestion_prediction.train_model</code>
+      <p>Trains Random Forest and Gradient Boosting, tested on whole simulated days the models never saw.</p></li>
+    <li><b>Evaluate the models</b> — <code>python -m src.congestion_prediction.evaluate_model</code>
+      <p>Computes MAE, RMSE, R², error at peak and off-peak, and congestion F1, against a baseline; saves them in <code>model_evaluations</code> and <code>congestion_predictions</code>.</p></li>
+    <li><b>Run the scenarios</b> — <code>python -m src.scenarios.run_scenarios</code>
+      <p>For each seed: generates one set of random trips, then runs S1, S2 and S3 on it, flies the drones, runs SUMO, and saves traffic, trips, drone missions, positions and 14 indicators.</p></li>
+    <li><b>Explore the results</b> — <code>uvicorn src.api.main:app --port 8000</code>
+      <p>The API reads the database; the React dashboard shows everything at <code>http://localhost:8000</code>.</p></li>
+  </ol>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="traffic">
+  <p class="kicker">Module · src/ground_traffic/</p>
+  <h2>Ground traffic with SUMO</h2>
+  <div class="grid2">
+    <div>
+      <h4>The road network</h4>
+      <p>The study area is downloaded from OpenStreetMap and converted by SUMO's <code>netconvert</code>. We keep only
+        roads cars can use, drop isolated streets, simplify straight geometry, guess traffic lights and merge
+        intersections that OpenStreetMap splits. The result is <strong>779 streets</strong>, each saved with its
+        length, speed limit, number of lanes and GPS shape.</p>
+      <h4>The traffic</h4>
+      <p>SUMO's <code>randomTrips.py</code> generates trips for two vehicle types: cars and delivery vans
+        (15 % of vehicles, slower and longer). Most trips start and end at the edge of the area (fringe factor 5),
+        none is shorter than 300 m, and impossible trips are dropped. Peak demand was tuned to one vehicle every
+        1.5 s so that peak hour is congested without being completely gridlocked.</p>
+    </div>
+    <div>
+      <h4>What is measured</h4>
+      <ul>
+        <li><code>traffic_stats</code>: for every street and every 5 minutes, vehicles entering, mean speed,
+          occupancy and time spent stopped — <strong>294,721 rows</strong>.</li>
+        <li><code>vehicle_trips</code>: one row per finished trip with its duration, distance and waiting time —
+          <strong>69,137 trips</strong>.</li>
+      </ul>
+      <div class="callout amber">
+        <p><strong>Congested</strong> has one definition everywhere in the project: a street whose mean speed is
+          below <strong>50 % of its speed limit</strong>. The scenarios, the AI evaluation and the dashboard all use it.</p>
+      </div>
+      <p>Vehicles stuck for 5 minutes are "teleported" by SUMO to unblock the simulation, a standard setting.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 6 -->
+<section id="drones">
+  <p class="kicker">Module · src/air_mobility/ and src/scenarios/drone_routes.py</p>
+  <h2>Drone simulation</h2>
+  <p>A simplified Python model, as the brief requires: no detailed flight dynamics, but realistic missions,
+    constraints and timings.</p>
+  <div class="grid3">
+    <div class="card">
+      <h4>The drone world</h4>
+      <p>Hubs, no-fly zones and drone specifications come from <code>config.yaml</code>. Distances are computed on a
+        flat local map in metres (accurate to centimetres over a few kilometres), then converted back to GPS.</p>
+    </div>
+    <div class="card">
+      <h4>Path planning</h4>
+      <p>A drone flies straight unless the line crosses a no-fly zone. It then goes around through waypoints on a
+        16-sided polygon placed 10 % outside the circle, and Dijkstra's algorithm (NetworkX) picks the shortest
+        safe path.</p>
+    </div>
+    <div class="card">
+      <h4>A flight</h4>
+      <p>Vertical take-off (30 s) to 60 m, cruise at 15 m/s, vertical landing (30 s). Positions are logged every
+        5 s into <code>drone_positions</code> (28,167 rows).</p>
+    </div>
+  </div>
+  <h3>When does a drone take a delivery?</h3>
+  <p>Every delivery van in the traffic is one parcel, with a random weight between 0.5 and 5 kg. A parcel goes by
+    drone only if <strong>all</strong> of these hold:</p>
+  <ul>
+    <li>it is light enough (2.5 kg maximum), otherwise rejected as <code>payload_too_heavy</code>;</li>
+    <li>a hub can reach the destination and come back within the 10 km range, avoiding no-fly zones, otherwise <code>out_of_range</code>;</li>
+    <li>a drone at that hub is free within 5 minutes of the request (5 drones per hub; after each trip a drone flies back and needs 60 s to swap battery and reload).</li>
+  </ul>
+  <p>Every mission, including rejected ones with their reason, is saved in <code>drone_missions</code> (1,205 missions).</p>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="ai">
+  <p class="kicker">Module · src/congestion_prediction/</p>
+  <h2>Congestion prediction (AI)</h2>
+  <p><strong>Task:</strong> predict the mean speed of every street <strong>5 minutes ahead</strong>, from what the
+    street looks like now.</p>
+  <div class="grid2">
+    <div>
+      <h4>Features given to the models</h4>
+      <ul>
+        <li>current mean speed, and speed ÷ speed limit (1 = free flow, near 0 = jam)</li>
+        <li>mean speed during the previous interval</li>
+        <li>vehicle count, occupancy, time spent stopped</li>
+        <li>time within the hour, peak or off-peak</li>
+        <li>street length, speed limit, number of lanes</li>
+      </ul>
+      <h4>Honest evaluation</h4>
+      <p>Data is split <strong>by simulated day</strong>: the two highest seeds are kept for testing, so the models
+        are tested on days they never saw. A model trained on simulated data could simply learn the simulator, so
+        every model is compared with a <strong>baseline</strong> that assumes "the speed stays the same".</p>
+    </div>
+    <div>
+      <h4>Results on the test days</h4>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Model</th><th class="n">MAE (m/s)</th><th class="n">RMSE</th><th class="n">R²</th><th class="n">F1</th></tr></thead>
+        <tbody>
+          <tr><th class="best">Random Forest v1</th><td class="n best">1.251</td><td class="n">2.083</td><td class="n">0.787</td><td class="n best">0.767</td></tr>
+          <tr><th>Gradient Boosting v1</th><td class="n">1.252</td><td class="n best">2.048</td><td class="n best">0.794</td><td class="n">0.766</td></tr>
+          <tr><th>Baseline</th><td class="n">1.416</td><td class="n">2.596</td><td class="n">0.669</td><td class="n">0.752</td></tr>
+        </tbody>
+      </table></div>
+      <div class="callout violet">
+        <p>Both models beat the baseline: about <strong>12 % lower average error</strong> and a clearly better R²
+          (0.79 vs 0.67). The two models are almost tied; Random Forest has the lowest MAE and is the one used by
+          scenario S3.</p>
+      </div>
+      <p style="font-size:.93rem;color:var(--muted)">MAE and RMSE: average error on the speed. R²: share of the speed
+        variation explained. F1: how well a model flags streets below half their speed limit.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 8 -->
+<section id="scenarios">
+  <p class="kicker">Modules · src/route_planning/ and src/scenarios/</p>
+  <h2>Scenarios and optimization</h2>
+  <h3>How S3 uses the AI</h3>
+  <ol>
+    <li><strong>A typical peak hour is forecast.</strong> The traffic of every street is averaged over all collected
+      peak runs, then the trained model predicts the speed of each street in each 5-minute interval.</li>
+    <li><strong>Vehicles route around predicted jams.</strong> The forecast travel times are given to SUMO as a weight
+      file, so vehicles choose routes that avoid streets predicted to be slow.</li>
+    <li><strong>Each van's delivery time is estimated.</strong> The forecast also builds a travel-time graph
+      (NetworkX) that estimates how long the van would take for every parcel.</li>
+    <li><strong>An optimizer decides drone or van.</strong> Google OR-Tools CP-SAT looks at the whole hour at once and
+      chooses, for each parcel, the van or a drone from a hub with a take-off time, so that the <strong>total delivery
+      time is as small as possible</strong>, while no hub ever has more drones in the air than its fleet. A drone is
+      only considered if its flight can beat the van.</li>
+  </ol>
+  <div class="callout">
+    <p><strong>S2 vs S3 in one sentence:</strong> S2 sends a drone to any parcel it can carry, first come first served,
+      even when the van would have been faster; S3 sends drones only where they save time and schedules them so they
+      almost never wait.</p>
+  </div>
+  <h3>The 14 indicators</h3>
+  <p>Computed for every run and saved as rows in <code>scenario_indicators</code> (so a new indicator never needs a
+    table change): mean trip time (all vehicles and cars only), mean time stopped, share of congested street-intervals,
+    vehicle-km, vans in traffic, deliveries completed, deliveries by drone, drone share, mean delivery time (all, van,
+    drone), mean wait for a drone, and drone-km.</p>
+</section>
+
+<!-- ============================================================ 9 -->
+<section id="data">
+  <p class="kicker">Integration · database/ and docs/data_contract.md</p>
+  <h2>Database and data contract</h2>
+  <p>The <strong>data contract</strong> is the agreement between team members: it says exactly which module writes
+    which table and in what format. <em>Code may change freely, the contract may not</em> — any change goes through a
+    pull request approved by the owners of the tables involved.</p>
+  <p><strong>Conventions:</strong> snake_case names; units in the column name (<code>_s</code> seconds,
+    <code>_m</code> metres, <code>_ms</code> metres per second, <code>_pct</code> percent); time in seconds from the
+    start of the simulation; GPS coordinates in WGS84; every result row carries a <code>run_id</code>; summaries are
+    stored rather than raw per-second traces, to fit the 0.5 GB free tier.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Table</th><th>Written by</th><th>Content</th><th class="n">Rows now</th></tr></thead>
+    <tbody>
+      <tr><th><code>runs</code></th><td>any run</td><td>one row per execution, with a full copy of config.yaml for reproducibility</td><td class="n">39</td></tr>
+      <tr><th><code>road_segments</code></th><td>ground_traffic</td><td>the streets: length, speed limit, lanes, GPS shape</td><td class="n">779</td></tr>
+      <tr><th><code>traffic_stats</code></th><td>ground_traffic, scenarios</td><td>traffic per street every 5 minutes</td><td class="n">294,721</td></tr>
+      <tr><th><code>vehicle_trips</code></th><td>ground_traffic, scenarios</td><td>one row per finished vehicle trip</td><td class="n">69,137</td></tr>
+      <tr><th><code>drone_missions</code></th><td>air_mobility, scenarios</td><td>one row per mission, including rejected ones</td><td class="n">1,205</td></tr>
+      <tr><th><code>drone_positions</code></th><td>air_mobility, scenarios</td><td>drone position every 5 s of flight</td><td class="n">28,167</td></tr>
+      <tr><th><code>congestion_predictions</code></th><td>congestion_prediction</td><td>predicted vs real speed per street</td><td class="n">101,904</td></tr>
+      <tr><th><code>model_evaluations</code></th><td>congestion_prediction</td><td>scores of each trained model</td><td class="n">18</td></tr>
+      <tr><th><code>scenario_indicators</code></th><td>scenarios</td><td>the final numbers comparing the scenarios</td><td class="n">200</td></tr>
+    </tbody>
+  </table></div>
+  <p>The shared helpers in <code>src/shared/database.py</code> (<code>start_run</code>, <code>finish_run</code>,
+    <code>write_table</code>, <code>read_query</code>) mean no module writes its own connection code. Re-running a
+    scenario with the same seed replaces the old run instead of duplicating it.</p>
+</section>
+
+<!-- ============================================================ 10 -->
+<section id="results">
+  <p class="kicker">Findings</p>
+  <h2>Results</h2>
+  <p>Peak hour, mean over 5 simulated days. Changes are relative to S1; green means better, red worse.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Indicator</th><th class="n c-s1">S1 ground only</th><th class="n c-s2">S2 + drones</th><th class="n c-s3">S3 AI-optimized</th><th class="n">S2 vs S1</th><th class="n">S3 vs S1</th></tr></thead>
+    <tbody>
+      <tr><th>Mean trip time</th><td class="n">5.0 min</td><td class="n best">4.7 min</td><td class="n">4.9 min</td><td class="n good">−5.6 %</td><td class="n good">−2.1 %</td></tr>
+      <tr><th>Mean car trip time</th><td class="n">5.0 min</td><td class="n best">4.8 min</td><td class="n">5.0 min</td><td class="n good">−5.4 %</td><td class="n good">−1.0 %</td></tr>
+      <tr><th>Mean time stopped</th><td class="n">107 s</td><td class="n best">92 s</td><td class="n">103 s</td><td class="n good">−13.6 %</td><td class="n good">−3.6 %</td></tr>
+      <tr><th>Congested streets</th><td class="n">17.5 %</td><td class="n best">16.7 %</td><td class="n">17.2 %</td><td class="n good">−4.2 %</td><td class="n good">−1.6 %</td></tr>
+      <tr><th>Vehicle-km driven</th><td class="n">3,865 km</td><td class="n best">3,721 km</td><td class="n">3,759 km</td><td class="n good">−3.7 %</td><td class="n good">−2.8 %</td></tr>
+      <tr><th>Vans in traffic</th><td class="n">360</td><td class="n best">228</td><td class="n">252</td><td class="n good">−36.8 %</td><td class="n good">−29.9 %</td></tr>
+      <tr><th>Deliveries completed</th><td class="n">319</td><td class="n best">338</td><td class="n">336</td><td class="n good">+6.1 %</td><td class="n good">+5.4 %</td></tr>
+      <tr><th>Deliveries by drone</th><td class="n">0</td><td class="n">132</td><td class="n">108</td><td class="n"></td><td class="n"></td></tr>
+      <tr><th>Drone share</th><td class="n">0 %</td><td class="n">39.1 %</td><td class="n">32.0 %</td><td class="n"></td><td class="n"></td></tr>
+      <tr><th>Mean delivery time</th><td class="n">5.1 min</td><td class="n">4.7 min</td><td class="n best">3.7 min</td><td class="n good">−7.0 %</td><td class="n good">−27.6 %</td></tr>
+      <tr><th>Mean van delivery time</th><td class="n">5.1 min</td><td class="n">4.7 min</td><td class="n best">4.6 min</td><td class="n good">−6.8 %</td><td class="n good">−9.8 %</td></tr>
+      <tr><th>Mean drone delivery time</th><td class="n">—</td><td class="n">4.7 min</td><td class="n best">1.8 min</td><td class="n"></td><td class="n"></td></tr>
+      <tr><th>Mean wait for a drone</th><td class="n">—</td><td class="n">168 s</td><td class="n best">1.4 s</td><td class="n"></td><td class="n"></td></tr>
+      <tr><th>Drone-km flown</th><td class="n">0</td><td class="n">216 km</td><td class="n best">142 km</td><td class="n"></td><td class="n"></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>What this means</h3>
+  <div class="grid2">
+    <div class="card s2">
+      <span class="tag">S2</span><h4>Best for the streets</h4>
+      <p>Drones take the most parcels (39 %), so the most vans leave the road (−37 %). Everyone benefits: shorter
+        trips, less time stopped (−13.6 %), fewer congested streets. But drones are dispatched first come first served:
+        they wait <strong>168 s</strong> on average for a free drone, so a drone delivery takes as long as a van
+        (4.7 min), and delivery time improves only 7 %.</p>
+    </div>
+    <div class="card s3">
+      <span class="tag">S3</span><h4>Best for deliveries</h4>
+      <p>The optimizer sends fewer drones (32 %) but only where they win: drone deliveries take <strong>1.8 min</strong>
+        with almost no waiting (1.4 s), and overall delivery time drops <strong>27.6 %</strong>, with 35 % fewer drone-km.
+        Because it keeps more vans on the road than S2, it relieves traffic less.</p>
+    </div>
+  </div>
+  <div class="callout">
+    <p><strong>Conclusion.</strong> Drones help in every case: both S2 and S3 beat ground-only delivery on all
+      indicators. The choice between them is a trade-off between <em>road congestion</em> (S2) and <em>delivery speed</em>
+      (S3). With the dashboard's default priorities (delivery time "very important", trip time and congestion
+      "important", vehicle-km "some"), <strong>S2 scores 75/100 and S3 64/100</strong>; giving delivery time all the
+      weight makes S3 the clear choice.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 11 -->
+<section id="dashboard">
+  <p class="kicker">Frontend · frontend/ and src/api/</p>
+  <h2>The dashboard</h2>
+  <p>The dashboard is the demonstration of the project: it must make the S1/S2/S3 trade-off obvious and let the
+    audience explore it. It is a <strong>React</strong> single-page app backed by a small <strong>FastAPI</strong>
+    server.</p>
+
+  <h3>Why an API between React and the database?</h3>
+  <p>Code that runs in a browser can be read by anyone who opens the page. If React connected to PostgreSQL directly,
+    the database password would be exposed. So React asks a Python API for data, and only the API holds the password.
+    This also let us <strong>reuse the tested Python calculations</strong> instead of rewriting them in JavaScript.</p>
+
+<pre><code>Browser — React (what you see and click)
+   │  GET /api/summary, /api/runs/{id}/traffic, /api/decision …
+   ▼
+FastAPI  src/api/main.py           read only, 10-minute cache, NaN → null
+   │  uses src/dashboard/analysis.py   (averages, % change, congestion bands, decision scores)
+   │  uses src/dashboard/data.py       (database, or sample data if the database can't be reached)
+   ▼
+Neon PostgreSQL</code></pre>
+
+  <h3>API endpoints</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Endpoint</th><th>Returns</th><th>Used by</th></tr></thead>
+    <tbody>
+      <tr><th><code>GET /api/meta</code></th><td>data source, study area, hubs, no-fly zones, scenarios, indicator labels and units, congestion colours</td><td>every view</td></tr>
+      <tr><th><code>GET /api/summary?level=peak</code></th><td>each indicator per scenario: mean, standard deviation, number of days, % change vs S1; list of runs</td><td>Overview, Scenarios, Decision</td></tr>
+      <tr><th><code>GET /api/indicators/{name}</code></th><td>one indicator, one value per scenario and day</td><td>Scenarios (day by day)</td></tr>
+      <tr><th><code>GET /api/segments</code></th><td>the 779 streets with their GPS shape</td><td>City map, Overview</td></tr>
+      <tr><th><code>GET /api/runs/{id}/traffic</code></th><td>speed ÷ limit of every street for every 5-minute interval, plus the congestion timeline</td><td>City map</td></tr>
+      <tr><th><code>GET /api/runs/{id}/drones</code></th><td>missions and full flight paths (time, lat, lon, altitude)</td><td>City map</td></tr>
+      <tr><th><code>GET /api/models</code></th><td>latest scores of every model, best first</td><td>AI model</td></tr>
+      <tr><th><code>GET /api/models/{name}/predictions</code></th><td>random sample of predicted vs real speeds</td><td>AI model</td></tr>
+      <tr><th><code>GET /api/decision?…</code></th><td>weighted ranking of the scenarios for the given importance (0–5) of each goal</td><td>Decision</td></tr>
+      <tr><th><code>POST /api/reload</code></th><td>empties the cache so the next requests read the database again</td><td>"Reload results" button</td></tr>
+    </tbody>
+  </table></div>
+  <p>Interactive API documentation is generated automatically at <code>/docs</code>. When the React app is built,
+    the same server also serves it, so a single command runs the whole dashboard.</p>
+
+  <h3>Frontend structure</h3>
+<pre><code>frontend/src/
+├── main.tsx              entry point
+├── App.tsx               side menu, navigation (#overview, #map …), data source status, reload
+├── api.ts                fetch helper and useApi() hook (loading, errors, cancels old requests)
+├── types.ts              TypeScript shapes of every API answer
+├── format.ts             units (s → min, %, km), changes (−5.6 %), scenario colours
+├── summary.ts            helpers: value of an indicator, best scenario on an indicator
+├── components/
+│   ├── Plot.tsx          Plotly chart that follows the theme and resizes with its container
+│   └── theme.ts          reads the CSS colours for the charts
+├── pages/
+│   ├── Overview.tsx      CityMap.tsx   Scenarios.tsx   Model.tsx   Decision.tsx
+└── styles.css            the "mission control" design system</code></pre>
+
+  <h3>Design: "mission control"</h3>
+  <p>The interface is styled like a drone operations room: a deep navy background with a faint blueprint grid,
+    neon traffic colours, glowing cyan drones and a 3D-tilted map. Every colour has a meaning and is used the same
+    way everywhere.</p>
+  <div class="swatches">
+    <span class="sw"><i style="background:#0a1a3a"></i>Navy background</span>
+    <span class="sw"><i style="background:#8fa8d6"></i>S1 · ground only</span>
+    <span class="sw"><i style="background:#22d3ee"></i>S2 · drones, live</span>
+    <span class="sw"><i style="background:#b57cff"></i>S3 · AI</span>
+    <span class="sw"><i style="background:#34e39b"></i>Free flow</span>
+    <span class="sw"><i style="background:#ffc53d"></i>Moderate</span>
+    <span class="sw"><i style="background:#ff7a3d"></i>Congested</span>
+    <span class="sw"><i style="background:#ff3d71"></i>Jam, no-fly zone</span>
+  </div>
+  <p>Typography uses <strong>Barlow</strong>, a typeface inspired by road signs, in a semi-condensed cut for headings
+    and big numbers. Numbers use tabular figures so columns line up. The layout adapts to phones (the menu moves to
+    the top) and keyboard focus is always visible.</p>
+</section>
+
+<!-- ============================================================ 12 -->
+<section id="views">
+  <p class="kicker">Feature tour</p>
+  <h2>Dashboard views in detail</h2>
+
+  <div class="view">
+    <div><h4>Side menu</h4><p class="route">always visible</p></div>
+    <div><ul>
+      <li>Navigation between the five views; the address changes (<code>#map</code>, <code>#decision</code> …) so a view can be bookmarked or shared.</li>
+      <li>Traffic level selector, shown when runs exist at several levels (peak, off-peak).</li>
+      <li>Data source status with a pulsing dot: green "Live results from the team database", or amber "Sample data — not real simulation results".</li>
+      <li>"Reload results" button: clears the API cache and fetches the latest runs.</li>
+    </ul></div>
+  </div>
+
+  <div class="view">
+    <div><h4>Overview</h4><p class="route">#overview</p></div>
+    <div><ul>
+      <li><strong>Twin vital signs:</strong> four glowing counters — streets in the twin, drone deliveries per hour, vans taken off the road, faster parcel delivery.</li>
+      <li>The project question as the headline.</li>
+      <li><strong>Findings written from the data</strong>, not hard-coded: which scenario delivers fastest, which frees the roads most, and whether one strategy wins everywhere.</li>
+      <li><strong>League table:</strong> the five key indicators for S1, S2 and S3, with % change vs S1 in green or red and a "best" badge on the winner of each line.</li>
+      <li>A short description of each strategy.</li>
+    </ul></div>
+  </div>
+
+  <div class="view">
+    <div><h4>City map</h4><p class="route">#map — the centrepiece</p></div>
+    <div><ul>
+      <li>Choose the <strong>scenario</strong> and the <strong>simulated day</strong>.</li>
+      <li>Dark basemap of Cergy <strong>tilted in 3D</strong>; every street coloured by its speed compared with its limit (free flow, moderate, congested, jam, no traffic). Hovering a street shows its name and exact speed ratio.</li>
+      <li><strong>Play button:</strong> the simulated hour plays in about 24 seconds. Street colours change every 5-minute interval; drones move continuously along their real flight paths with a glowing halo and a short trail. A slider lets you jump to any minute.</li>
+      <li>Drone hubs, the no-fly zone (pink circle) and a legend.</li>
+      <li><strong>Live readout</strong> next to the map: congested streets, mean street speed, drones in the air right now, missions flown and rejected.</li>
+      <li>Chart of congested streets through the hour, with a marker following the clock.</li>
+      <li>Zoom and pan are kept while the animation plays.</li>
+    </ul></div>
+  </div>
+
+  <div class="view">
+    <div><h4>Scenarios</h4><p class="route">#scenarios</p></div>
+    <div><ul>
+      <li>Pick any of the 14 indicators to chart; one bar chart per indicator, coloured by scenario.</li>
+      <li>Each bar is the mean over the simulated days; the whisker shows the standard deviation, i.e. how much the result depends on the random traffic of the day.</li>
+      <li>Times are shown in minutes; every chart says whether lower or higher is better.</li>
+      <li><strong>All indicators table</strong> with S2 vs S1 and S3 vs S1 changes, green for an improvement, red for a regression.</li>
+      <li><strong>Day by day:</strong> one dot per simulated day, to check that a difference is consistent and not luck.</li>
+    </ul></div>
+  </div>
+
+  <div class="view">
+    <div><h4>AI model</h4><p class="route">#model</p></div>
+    <div><ul>
+      <li>A plain verdict: which model is most accurate and by how much it beats the baseline.</li>
+      <li>Key scores: average error, variation explained (R²), ability to spot congested streets (F1).</li>
+      <li>Grouped bar chart of the errors of every model, overall, at peak and off-peak.</li>
+      <li><strong>Predicted vs real speed</strong> scatter plot for any model (2,500 test points), coloured by whether the street was really congested, with a "perfect prediction" line.</li>
+      <li>Full table of scores with an explanation of each metric.</li>
+    </ul></div>
+  </div>
+
+  <div class="view">
+    <div><h4>Decision</h4><p class="route">#decision — decision support</p></div>
+    <div><ul>
+      <li>Four sliders set the importance of each goal, from "Ignore" to "Essential": trip time, congested streets, delivery time, vehicle-km.</li>
+      <li>Every strategy gets a <strong>score from 0 to 100</strong>: on each goal the best of the three gets full marks and the worst none, then goals are weighted by their importance.</li>
+      <li>A highlighted <strong>recommendation</strong> with the margin: "a clear choice", "a slight edge" or "almost a tie".</li>
+      <li>Overall score chart and a breakdown showing where each strategy gains its points.</li>
+      <li>The ranking is recalculated by the API as soon as a slider stops moving.</li>
+    </ul></div>
+  </div>
+
+  <div class="view">
+    <div><h4>Robustness</h4><p class="route">all views</p></div>
+    <div><ul>
+      <li><strong>Sample data fallback:</strong> without a <code>.env</code> or a connection, the API serves made-up data in the exact format of the data contract, clearly labelled, so the dashboard can always be opened and demoed.</li>
+      <li>Clear messages when something is missing: no scenario runs yet, no model evaluated, API not started — each says which command to run.</li>
+      <li>Missing values (for example drone times in S1) are shown as "—", never as errors.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============================================================ 13 -->
+<section id="teamwork">
+  <p class="kicker">Organization</p>
+  <h2>How we worked</h2>
+
+  <h3>Roles</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Role</th><th>Module</th></tr></thead>
+    <tbody>
+      <tr><td>Traffic simulation</td><td><code>src/ground_traffic/</code></td></tr>
+      <tr><td>Drone simulation</td><td><code>src/air_mobility/</code></td></tr>
+      <tr><td>Congestion prediction (AI)</td><td><code>src/congestion_prediction/</code></td></tr>
+      <tr><td>Route planning and scenarios</td><td><code>src/route_planning/</code>, <code>src/scenarios/</code></td></tr>
+      <tr><td>Integration, database, dashboard</td><td><code>src/shared/</code>, <code>src/dashboard/</code>, <code>src/api/</code>, <code>frontend/</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Rules that let five people work in parallel</h3>
+  <div class="grid3">
+    <div class="card"><h4>One data contract</h4><p>Each module knows exactly what it reads and writes, so nobody waits for another member's code: you can build against the contract with test data.</p></div>
+    <div class="card"><h4>One configuration file</h4><p>All settings live in <code>config.yaml</code>; passwords stay in a private <code>.env</code> that is never committed.</p></div>
+    <div class="card"><h4>One environment</h4><p>Docker gives everyone the same Python 3.12, SUMO and libraries — "it works on my laptop" problems disappear.</p></div>
+    <div class="card"><h4>Branches and pull requests</h4><p>Nobody pushes to <code>main</code>. Each task gets a branch (<code>feature/…</code>) and a pull request reviewed by another member before merging.</p></div>
+    <div class="card"><h4>Reproducible runs</h4><p>Fixed random seeds, and every run stores a copy of the configuration that produced it.</p></div>
+    <div class="card"><h4>Tests</h4><p>pytest tests for the drone model, the delivery optimizer, the dashboard calculations and the API, all runnable without the database.</p></div>
+  </div>
+
+  <h3>Timeline (from the Git history)</h3>
+  <ul class="timeline">
+    <li><b>Project setup</b><span>20 Nov 2026</span><br>Docker image (Python 3.12 + SUMO), requirements, .gitignore. Merged as pull request #1.</li>
+    <li><b>Foundations</b><span>21 Nov 2026</span><br>config.yaml, README, data contract, database schema (9 tables) and shared database helpers. Merged as pull request #2.</li>
+    <li><b>Meeting with the supervisor</b><span>weeks 1–2</span><br>Presentation of our understanding, objectives, challenges, method and initial work.</li>
+    <li><b>Simulation, AI and scenarios</b><span>2 Dec 2026</span><br>Study area fixed and Cergy imported into SUMO; traffic simulation tuned; batch data collection; congestion prediction; drone missions with no-fly-zone avoidance; scenarios S1, S2, S3 with OR-Tools assignment. Merged as pull request #3.</li>
+    <li><b>Dashboard</b><span>3–7 Dec 2026</span><br>First version in Streamlit, then rebuilt as a React app with a FastAPI API and the mission-control design, connected to the real results. Branch <code>feature/dashboard</code>.</li>
+  </ul>
+
+  <h3>How the dashboard was built</h3>
+  <ol>
+    <li>Read the brief, the presentation and the existing code to understand the data contract and what each table holds.</li>
+    <li>Wrote the calculations first (averages over days, % change, congestion bands, decision scores) as plain Python with tests.</li>
+    <li>Added a data layer with a sample-data fallback in the contract format, so the interface could be built before having the database password.</li>
+    <li>Built a first Streamlit version, then moved to React for a richer, more interactive interface, keeping the tested Python behind a FastAPI API.</li>
+    <li>Connected to the real Neon database and checked every number against the scenario results.</li>
+    <li>Restyled the interface as a drone "mission control" room and reviewed each view with screenshots.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 14 -->
+<section id="run">
+  <p class="kicker">Practical</p>
+  <h2>How to run it</h2>
+  <h3>1. Database connection</h3>
+  <p>Copy <code>.env.example</code> to <code>.env</code> and fill in the database name, user and password shared privately by the team. Never commit <code>.env</code>.</p>
+
+  <h3>2a. With Docker (whole project)</h3>
+<pre><code>docker compose up -d --build
+docker compose exec app python -m src.shared.database          # check the connection: "Database OK"
+docker compose exec app uvicorn src.api.main:app --host 0.0.0.0 --port 8000
+# open http://localhost:5173  (React dev server, forwards /api to the app container)</code></pre>
+
+  <h3>2b. Without Docker (dashboard only)</h3>
+  <p>Needs Python with <code>requirements.txt</code> and Node.js 20 or newer.</p>
+<pre><code>cd frontend
+npm install
+npm run build          # builds the React app once
+cd ..
+python -m uvicorn src.api.main:app --port 8000
+# open http://localhost:8000</code></pre>
+
+  <h3>3. Regenerating the results (optional)</h3>
+  <p>Only if the database is empty or settings changed; the six pipeline commands are listed in <a href="#pipeline">section 4</a>.
+    <code>collect_data</code> and <code>run_scenarios</code> take the longest, since they run many SUMO simulations.</p>
+
+  <h3>4. Tests</h3>
+<pre><code>python -m pytest -v</code></pre>
+</section>
+
+<!-- ============================================================ 15 -->
+<section id="limits">
+  <p class="kicker">Critical view</p>
+  <h2>Limits and next steps</h2>
+  <div class="grid2">
+    <div>
+      <h4>Limits of the models</h4>
+      <ul>
+        <li><strong>Simulated traffic only:</strong> demand is random and calibrated by hand, not measured; results show trends, not exact Cergy figures.</li>
+        <li><strong>One district, one hour:</strong> a small area and a single peak hour; effects at city scale or over a full day may differ.</li>
+        <li><strong>Simplified drones:</strong> constant speed, no wind, battery modelled only as range and turnaround, 2D airspace with one cruise altitude.</li>
+        <li><strong>AI trained on the simulator:</strong> the models learn SUMO's behaviour; the gain over the baseline (12 %) is real but modest.</li>
+        <li><strong>Each van = one parcel</strong> with a random weight; real delivery rounds serve many customers.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Possible extensions</h4>
+      <ul>
+        <li>Calibrate traffic with real counts (open data from the Val-d'Oise or the city).</li>
+        <li>Simulate a full day, incidents (closed street) and off-peak scenarios on the dashboard.</li>
+        <li>Mixed strategy: S3's optimizer with a target on vans removed, to combine S2's traffic gain and S3's delivery gain.</li>
+        <li>Drone battery and weather models, 3D airspace with several altitude layers.</li>
+        <li>Emergency and medical missions with priority over parcels.</li>
+        <li>Deploy the dashboard online for the jury.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Cergy Digital Twin — CY Tech, Project 5, IPS. Figures in this guide come from the team database (peak hour,
+  seeds 1–5) as of 7 December 2026. Source code: <code>github.com/alouiOussema/digital-twins</code>.
+</footer>
+
+</main>
+</div>
+</body>
+</html>

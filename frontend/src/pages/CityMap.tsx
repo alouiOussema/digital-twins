@@ -1,19 +1,33 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApi } from "../api";
 import Plot from "../components/Plot";
-import { clock, scenarioColor, shortLabel, longLabel } from "../format";
+import { color, useTheme } from "../components/theme";
+import { bandColor, clock, scenarioColor, shortLabel, longLabel } from "../format";
 import { scenarioLabel } from "../summary";
 import type { Drones, Flight, Meta, Segment, Summary, Traffic } from "../types";
 
-const DRONE = "#22d3ee";
-const NO_DATA = "#2c4a80";
 const TICK_MS = 100; // animation frame
 const SIM_SECONDS_PER_TICK = 15; // one simulated hour plays in 24 s
 
+/** The traffic state of a street, coloured from the theme (free flow ... jam). */
 function bandOf(meta: Meta, ratio: number | undefined) {
-  if (ratio === undefined) return { name: "No traffic", color: NO_DATA };
-  for (const b of meta.congestion_bands) if (ratio >= b.min_ratio) return b;
-  return meta.congestion_bands[meta.congestion_bands.length - 1];
+  if (ratio === undefined) return { name: "No traffic", color: color("--no-traffic") };
+  const bands = meta.congestion_bands;
+  const i = bands.findIndex((b) => ratio >= b.min_ratio);
+  const k = i === -1 ? bands.length - 1 : i;
+  return { name: bands[k].name, color: bandColor(k) };
+}
+
+/** The map fills the window below the top bar and the controls. */
+function useMapHeight() {
+  const calc = () => Math.max(460, window.innerHeight - 230);
+  const [h, setH] = useState(calc);
+  useEffect(() => {
+    const onResize = () => setH(calc());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return h;
 }
 
 function circle(lat: number, lon: number, radius: number) {
@@ -42,8 +56,10 @@ function indexAt(f: Flight, t: number) {
 export default function CityMap({ meta, summary }: { meta: Meta; summary: Summary }) {
   const [scenario, setScenario] = useState(summary.scenarios[summary.scenarios.length - 1]);
   const [seed, setSeed] = useState(summary.seeds[0]);
-  const [time, setTime] = useState(1800);
-  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [playing, setPlaying] = useState(true); // the hour plays as soon as the page opens
+  const theme = useTheme();
+  const mapHeight = useMapHeight();
 
   const run = summary.runs.find((r) => r.scenario === scenario && r.seed === seed);
   const segments = useApi<Segment[]>("/segments");
@@ -55,17 +71,13 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
   const end = intervals.length ? intervals[intervals.length - 1] + step : 3600;
   const interval = Math.min(Math.floor(time / step) * step, intervals[intervals.length - 1] ?? 0);
 
-  // play: advance the clock, stop at the end of the hour
+  // play: advance the clock and start the hour again at the end
   useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => {
       setTime((t) => {
         const next = t + SIM_SECONDS_PER_TICK;
-        if (next >= end) {
-          setPlaying(false);
-          return end;
-        }
-        return next;
+        return next >= end ? 0 : next;
       });
     }, TICK_MS);
     return () => window.clearInterval(id);
@@ -107,7 +119,7 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
           line: { color: g.color, width: n === "No traffic" ? 1.5 : 4 },
         };
       });
-  }, [segments.data, traffic.data, interval, meta]);
+  }, [segments.data, traffic.data, interval, meta, theme]);
 
   const fixedTraces = useMemo(() => {
     const zones = meta.no_fly_zones.map((z) => {
@@ -119,8 +131,8 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
         name: "No-fly zone",
         lat: c.lats,
         lon: c.lons,
-        line: { color: "#ff3d71", width: 2 },
-        fillcolor: "rgba(255,61,113,0.16)",
+        line: { color: color("--no-fly"), width: 2 },
+        fillcolor: color("--no-fly") + "29",
         hoverinfo: "name",
       };
     });
@@ -132,15 +144,16 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
       lon: meta.hubs.map((h) => h.lon),
       text: meta.hubs.map((h) => h.id.replace("_", " ")),
       textposition: "top right",
-      textfont: { size: 13, color: "#e8f1ff" },
-      marker: { size: 16, color: "#ffffff" },
+      textfont: { size: 13, color: color("--ink") },
+      marker: { size: 16, color: color("--hub") },
       hoverinfo: "text",
     };
     return [...zones, hubs];
-  }, [meta]);
+  }, [meta, theme]);
 
   // drones in the air at the current time, each with a short trail
   const { droneTraces, inAir } = useMemo(() => {
+    const DRONE = color("--drone");
     const flights = drones.data?.flights ?? [];
     const trailLat: (number | null)[] = [];
     const trailLon: (number | null)[] = [];
@@ -160,7 +173,7 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
       droneTraces: [
         { type: "scattermap", mode: "lines", name: "Drone trails", lat: trailLat, lon: trailLon,
           line: { color: DRONE, width: 2.5 }, opacity: 0.7, hoverinfo: "skip", showlegend: false },
-        // a soft halo under each drone so it glows on the dark map
+        // a soft halo under each drone so it stands out from the streets
         { type: "scattermap", mode: "markers", name: "Drone glow", lat: pos.lat, lon: pos.lon,
           marker: { size: 26, color: DRONE, opacity: 0.25 }, hoverinfo: "skip", showlegend: false },
         { type: "scattermap", mode: "markers", name: "Drones in the air", lat: pos.lat, lon: pos.lon,
@@ -168,25 +181,23 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
           marker: { size: 11, color: DRONE } },
       ],
     };
-  }, [drones.data, time]);
+  }, [drones.data, time, theme]);
 
   const area = meta.area;
   const layout = useMemo(
     () => ({
       margin: { l: 0, r: 0, t: 0, b: 0 },
       uirevision: "keep-zoom",
-      showlegend: true,
-      legend: { x: 0.01, y: 0.99, bgcolor: "rgba(10,26,58,0.85)", bordercolor: "#23437e", borderwidth: 1,
-        font: { color: "#e8f1ff" } },
+      showlegend: false, // the legend is drawn over the map as HTML (.hud-legend)
       map: {
-        style: "carto-darkmatter",
+        style: theme.mode === "dark" ? "carto-darkmatter" : "carto-positron",
         zoom: 14,
         pitch: 45, // tilted, like looking over the district from a drone
         bearing: -12,
         center: { lat: (area.south + area.north) / 2, lon: (area.west + area.east) / 2 },
       },
     }),
-    [area],
+    [area, theme.mode],
   );
 
   const now = traffic.data?.timeline.find((r) => r.interval_start_s === interval);
@@ -201,13 +212,20 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
         line: { color: scenarioColor(scenario), width: 2.5, shape: "hv" }, fill: "tozeroy",
         fillcolor: scenarioColor(scenario) + "22", hovertemplate: "%{y:.1f} % congested<extra></extra>" },
     ];
-  }, [traffic.data, scenario]);
+  }, [traffic.data, scenario, theme]);
+
+  const hudStats = [
+    { label: "Congested streets", value: now ? `${now.congested_pct.toFixed(0)} %` : "—" },
+    { label: "Mean street speed", value: now ? `${now.mean_speed_kmh.toFixed(0)} km/h` : "—" },
+    { label: "Drones in the air", value: drones.data?.flights.length ? String(inAir) : "0" },
+    { label: "Vehicles this interval", value: now ? now.vehicles.toLocaleString("en") : "—" },
+  ];
 
   return (
-    <article className="page page-wide">
+    <article className="page">
       <header className="page-head">
         <h1>City map</h1>
-        <p className="lede">Each street is coloured by its speed compared with its limit. Press play to watch the hour unfold.</p>
+        <p className="lede">Every street is coloured by its speed compared with its limit. The hour plays on a loop; drag the slider to stop at a moment.</p>
       </header>
 
       <div className="controls">
@@ -215,7 +233,7 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
           {summary.scenarios.map((s) => (
             <button key={s} type="button" role="radio" aria-checked={scenario === s}
               style={{ ["--accent" as string]: scenarioColor(s) }} onClick={() => setScenario(s)}>
-              <strong>{shortLabel(scenarioLabel(meta, s))}</strong> {longLabel(scenarioLabel(meta, s))}
+              <strong>{shortLabel(scenarioLabel(meta, s))}</strong>{longLabel(scenarioLabel(meta, s))}
             </button>
           ))}
         </div>
@@ -235,50 +253,62 @@ export default function CityMap({ meta, summary }: { meta: Meta; summary: Summar
         <p className="empty">{traffic.error}</p>
       ) : (
         <div className="map-layout">
-          <div className="map-frame">
+          <div className="screen">
             {segments.data && traffic.data ? (
-              <Plot height={600} label={`Map of Cergy at ${clock(time)}`}
+              <Plot height={mapHeight} label={`Map of Cergy at ${clock(time)}`}
                 data={[...streetTraces, ...fixedTraces, ...droneTraces]} layout={layout} />
             ) : (
-              <p className="loading">Loading the streets…</p>
+              <p className="loading" style={{ padding: "2rem", minHeight: mapHeight }}>Loading the streets…</p>
             )}
-            <div className="player">
-              <button type="button" className="play" onClick={() => {
-                if (time >= end) setTime(0);
-                setPlaying((p) => !p);
-              }} aria-label={playing ? "Pause" : "Play the hour"}>
+
+            <div className="hud hud-legend" aria-label="Map legend">
+              <ul className="legend-list">
+                {meta.congestion_bands.map((b, i) => (
+                  <li key={b.name}><span className="swatch" style={{ ["--c" as string]: bandColor(i) }} />{b.name}</li>
+                ))}
+                <li><span className="swatch" style={{ ["--c" as string]: "var(--no-traffic)" }} />No traffic</li>
+                <li><span className="swatch ring" style={{ ["--c" as string]: "var(--hub)" }} />Drone hub</li>
+                <li><span className="swatch dot" style={{ ["--c" as string]: "var(--drone)" }} />Drone</li>
+                <li><span className="swatch ring" style={{ ["--c" as string]: "var(--no-fly)" }} />No-fly zone</li>
+              </ul>
+            </div>
+
+            <div className="hud hud-player">
+              <button type="button" className="play" onClick={() => setPlaying((p) => !p)}
+                aria-label={playing ? "Pause" : "Play the hour"}>
                 {playing ? "❚❚" : "▶"}
               </button>
               <input type="range" min={0} max={end} step={5} value={time} aria-label="Time in the simulated hour"
                 onChange={(e) => { setPlaying(false); setTime(Number(e.target.value)); }} />
+              <span className={`live-tag${playing ? "" : " paused"}`}>{playing ? "Playing" : "Paused"}</span>
               <output className="clock">{clock(time)}</output>
             </div>
           </div>
 
-          <aside className="map-side" aria-live="polite">
-            <dl className="readout">
-              <div><dt>Congested streets</dt><dd>{now ? `${now.congested_pct.toFixed(0)} %` : "—"}</dd></div>
-              <div><dt>Mean street speed</dt><dd>{now ? `${now.mean_speed_kmh.toFixed(0)} km/h` : "—"}</dd></div>
-              <div><dt>Drones in the air</dt><dd>{drones.data?.flights.length ? inAir : "none"}</dd></div>
+          <aside className="side-stack" aria-label="The district at this time">
+            <dl className="readout" aria-live="polite">
+              {hudStats.map((x) => (
+                <div key={x.label}><dt>{x.label}</dt><dd>{x.value}</dd></div>
+              ))}
               <div>
                 <dt>Drone missions this hour</dt>
                 <dd>{drones.data?.missions.length ? `${completed} flown` : "none"}</dd>
-                {rejected > 0 && <p className="dd-note">{rejected} rejected (too heavy or too far)</p>}
+                {rejected > 0 && <p className="dd-note">{rejected} rejected: too heavy or too far</p>}
               </div>
             </dl>
             {timeline && (
-              <div>
-                <p className="chart-title">Congested streets through the hour</p>
-                <Plot height={190} label="Share of congested streets over the simulated hour" data={timeline}
+              <figure className="chart">
+                <figcaption>Congested streets<span className="dir">through the hour</span></figcaption>
+                <Plot height={170} label="Share of congested streets over the simulated hour" data={timeline}
                   layout={{
-                    margin: { l: 36, r: 8, t: 8, b: 32 },
+                    margin: { l: 36, r: 6, t: 4, b: 28 },
                     showlegend: false,
-                    xaxis: { title: { text: "minutes" }, range: [0, end / 60] },
-                    yaxis: { ticksuffix: " %", rangemode: "tozero" },
+                    xaxis: { ticksuffix: " min", range: [0, end / 60], nticks: 4 },
+                    yaxis: { ticksuffix: " %", rangemode: "tozero", nticks: 4 },
                     shapes: [{ type: "line", x0: time / 60, x1: time / 60, y0: 0, y1: 1, yref: "paper",
-                      line: { color: "#22d3ee", width: 1.5, dash: "dot" } }],
+                      line: { color: theme.ink, width: 1, dash: "dot" } }],
                   }} />
-              </div>
+              </figure>
             )}
           </aside>
         </div>

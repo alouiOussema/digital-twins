@@ -1,12 +1,12 @@
+import { color } from "./components/theme";
 import type { IndicatorInfo } from "./types";
 
-export const SCENARIO_COLORS: Record<string, string> = {
-  S1_ground_only: "#8fa8d6",   // steel: the reference
-  S2_ground_drones: "#22d3ee", // cyan: drones
-  S3_ai_optimized: "#b57cff",  // violet: AI
-};
+/** Scenario colours come from the theme (styles.css: --scen-S1, --scen-S2...). */
+export const scenarioColor = (id: string) =>
+  color(`--scen-${id.split("_")[0]}`) || color("--muted");
 
-export const scenarioColor = (id: string) => SCENARIO_COLORS[id] ?? "#888888";
+/** Congestion band colours, from free flow (0) to jam (3), from the theme. */
+export const bandColor = (index: number) => color(`--band-${index}`);
 
 /** "S2 · Ground + drones" -> "S2" */
 export const shortLabel = (label: string) => label.split(" · ")[0];

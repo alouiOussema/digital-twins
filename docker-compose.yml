@@ -17,6 +17,7 @@ services:
       - /web/node_modules               # keeps Linux node_modules inside the container
     environment:
       - API_URL=http://app:8000         # the dev server forwards /api to the app container
+      - VITE_POLL=1                     # see file edits made on Windows
     ports:
       - "5173:5173"
     command: sh -c "npm install --no-audit --no-fund && npm run dev"

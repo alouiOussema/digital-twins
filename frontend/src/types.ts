@@ -95,3 +95,18 @@ export interface DecisionResult {
   weights: Record<string, number>;
   scores: ({ scenario: ScenarioId; score: number } & Record<string, number | string>)[];
 }
+
+export interface ForecastScore {
+  horizon_min: number;
+  MAE: number;
+  RMSE: number;
+  R2: number;
+  MAE_peak: number;
+  congestion_F1: number;
+}
+
+export interface Forecasting {
+  horizons: number[];
+  models: { model_name: string; trained_at: string | null; scores: ForecastScore[] }[];
+  curves: { model_name: string; epoch: number; val_MAE: number; train_loss: number }[];
+}

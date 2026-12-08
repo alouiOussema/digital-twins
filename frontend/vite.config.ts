@@ -10,6 +10,8 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    // files edited on Windows reach the Docker container without change events: poll for them
+    watch: process.env.VITE_POLL ? { usePolling: true, interval: 300 } : undefined,
     proxy: { "/api": process.env.API_URL ?? "http://localhost:8000" },
   },
 });

@@ -30,6 +30,20 @@ traffic:
     offpeak: 3.0
     peak: 1.5
 
+# Sequence forecasting (LSTM / GRU): longer runs, finer steps.
+# Each run plays 3 hours with traffic rising from off-peak to peak and back,
+# summarized every minute, so every street gets a 180-step time series.
+# This data stays in local files (generated/ml/sequences/): too big for the database.
+forecasting:
+  sim_duration_s: 10800       # 3 hours
+  interval_s: 60              # one value per street every minute
+  # One new vehicle every X seconds, for 6 equal blocks of 30 minutes
+  vehicle_every_s_profile: [3.0, 2.2, 1.5, 1.5, 2.2, 3.0]
+  seeds: 24                   # number of simulated days
+  test_seeds: 4               # the last ones, never seen in training
+  history_steps: 15           # the model reads the last 15 minutes...
+  horizons_steps: [5, 10, 15] # ...and predicts the speed 5, 10 and 15 minutes ahead
+
 # Drones
 drones:
   cruise_speed_ms: 15         # about 54 km/h
@@ -57,19 +71,32 @@ drones:
     - {id: M005, type: parcel,    hub: HUB_A, lat: 49.0380, lon: 2.0810, payload_kg: 3.0, depart_s: 1200}
 
 # The three scenarios required by the brief
+# ai_dispatch: the optimizer (OR-Tools) chooses drone or van for each delivery,
+#              using van travel times forecast by the AI model
+# ai_routing:  vehicles in SUMO choose their route with the AI speed forecast
+# S3a turns on dispatch only, to separate its effect from AI routing.
 scenarios:
   S1_ground_only:
     description: Conventional ground transport, no drones
     traffic: peak
     drones: false
+    ai_dispatch: false
     ai_routing: false
   S2_ground_drones:
     description: Ground transport plus drone parcel delivery
     traffic: peak
     drones: true
+    ai_dispatch: false
+    ai_routing: false
+  S3a_ai_dispatch_only:
+    description: AI-optimized drone/van assignment, normal vehicle routing
+    traffic: peak
+    drones: true
+    ai_dispatch: true
     ai_routing: false
   S3_ai_optimized:
     description: AI traffic prediction and optimized ground-air mobility
     traffic: peak
     drones: true
+    ai_dispatch: true
     ai_routing: true

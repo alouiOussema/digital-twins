@@ -19,7 +19,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from src.dashboard.analysis import SCENARIOS, parse_notes
+from src.dashboard.analysis import parse_notes
 from src.shared.settings import load_config
 
 SCENARIO_RUN_PREFIX = "scenario run,"   # notes written by run_scenarios.py
@@ -120,6 +120,7 @@ class SampleSource:
     three scenarios over five seeds, drone flights from the configured hubs."""
 
     name = "sample"
+    SCENARIOS = ["S1_ground_only", "S2_ground_drones", "S3_ai_optimized"]
     SEEDS = [1, 2, 3, 4, 5]
     INTERVAL_S = 300
     DURATION_S = 3600
@@ -152,20 +153,20 @@ class SampleSource:
         pass
 
     def _run_id(self, scenario: str, seed: int) -> int:
-        return SCENARIOS.index(scenario) * 100 + seed
+        return self.SCENARIOS.index(scenario) * 100 + seed
 
     def scenario_runs(self) -> pd.DataFrame:
         rows = [{
             "run_id": self._run_id(s, seed), "scenario": s, "created_by": "sample",
             "created_at": pd.Timestamp("2026-12-02"),
             "notes": f"scenario run, level=peak, seed={seed}",
-        } for s in SCENARIOS for seed in self.SEEDS]
+        } for s in self.SCENARIOS for seed in self.SEEDS]
         return _add_level_and_seed(pd.DataFrame(rows))
 
     def indicators(self) -> pd.DataFrame:
         rng = np.random.default_rng(7)
         rows = []
-        for i, scenario in enumerate(SCENARIOS):
+        for i, scenario in enumerate(self.SCENARIOS):
             for seed in self.SEEDS:
                 for indicator, values in self.BASE.items():
                     value = values[i]
@@ -212,7 +213,7 @@ class SampleSource:
         return self._segments
 
     def _scenario_of(self, run_id: int) -> tuple[str, int]:
-        return SCENARIOS[run_id // 100], run_id % 100
+        return self.SCENARIOS[run_id // 100], run_id % 100
 
     def traffic(self, run_id: int) -> pd.DataFrame:
         scenario, seed = self._scenario_of(run_id)
@@ -302,6 +303,20 @@ class SampleSource:
             "gradient_boosting_v1": {"MAE": 1.01, "RMSE": 1.63, "R2": 0.85, "MAE_peak": 1.26,
                                      "MAE_offpeak": 0.75, "congestion_F1": 0.76},
         }
+        # sequence models (LSTM / GRU): MAE in m/s at +5, +10, +15 min, and learning curves
+        seq_mae = {"baseline_seq": (1.76, 1.78, 1.71), "gradient_boosting_seq_v2": (1.52, 1.53, 1.54),
+                   "lstm_v2": (1.49, 1.50, 1.51), "gru_v2": (1.48, 1.51, 1.50)}
+        for m, maes in seq_mae.items():
+            scores[m] = {}
+            for h, mae in zip((5, 10, 15), maes):
+                scores[m].update({f"MAE@{h}min": mae, f"RMSE@{h}min": mae * 1.7,
+                                  f"R2@{h}min": 0.49 if m == "baseline_seq" else 0.73,
+                                  f"MAE_peak@{h}min": mae * 1.03,
+                                  f"congestion_F1@{h}min": 0.55})
+            if m in ("lstm_v2", "gru_v2"):
+                for epoch in range(1, 16):
+                    scores[m][f"val_MAE@epoch{epoch}"] = 1.56 + 0.06 / epoch
+                    scores[m][f"train_loss@epoch{epoch}"] = 0.0303 + 0.005 / epoch
         return pd.DataFrame([
             {"model_name": m, "metric": k, "value": v, "trained_at": pd.Timestamp("2026-12-02")}
             for m, metrics in scores.items() for k, v in metrics.items()

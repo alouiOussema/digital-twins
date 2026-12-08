@@ -39,7 +39,7 @@ One row each time someone runs a scenario.
 | Column | Type | Description |
 |---|---|---|
 | `run_id` | integer, generated | Unique identifier |
-| `scenario` | text | `S1_ground_only`, `S2_ground_drones` or `S3_ai_optimized` |
+| `scenario` | text | `S1_ground_only`, `S2_ground_drones`, `S3a_ai_dispatch_only` or `S3_ai_optimized` |
 | `created_by` | text | Team member's name |
 | `created_at` | timestamp | When the run started |
 | `status` | text | `running`, `completed` or `failed` |

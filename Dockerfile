@@ -14,6 +14,10 @@ ENV PYTHONUNBUFFERED=1 \
 # Folder inside the container where the project lives
 WORKDIR /app
 
+# PyTorch for the LSTM/GRU forecasting models: CPU-only build (about 5x smaller
+# than the default GPU build). Its own step, so Docker caches the big download.
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+
 # Install the libraries first. Docker caches this step,
 # so later builds are fast unless requirements.txt changes.
 COPY requirements.txt .

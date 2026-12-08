@@ -104,7 +104,9 @@ def test_decision_scores_ignore_zero_weights_and_ties():
 def test_sample_data_follows_the_data_contract():
     source = SampleSource()
     runs = source.scenario_runs()
-    assert set(runs["scenario"]) == set(an.SCENARIOS)
+    # the sample covers S1, S2 and S3 only, all of them known to the dashboard
+    assert set(runs["scenario"]) == set(SampleSource.SCENARIOS)
+    assert set(SampleSource.SCENARIOS) <= set(an.SCENARIOS)
     assert runs["seed"].notna().all() and (runs["level"] == "peak").all()
 
     ind = source.indicators()

@@ -40,8 +40,14 @@ VEHICLE_TYPES = """<additional>
 
 
 def generate_trips(net_file: Path, out_dir: Path, vtypes_file: Path, duration_s: int,
-                   vehicle_every_s: float, van_share: float, seed: int) -> list[Path]:
-    """Create random trips: cars and delivery vans, one new vehicle every X seconds."""
+                   vehicle_every_s: float | list[float], van_share: float,
+                   seed: int) -> list[Path]:
+    """Create random trips: cars and delivery vans, one new vehicle every X seconds.
+
+    vehicle_every_s can be a list: SUMO then splits the duration into equal
+    blocks and uses one value per block (e.g. off-peak -> peak -> off-peak).
+    """
+    rates = vehicle_every_s if isinstance(vehicle_every_s, list) else [vehicle_every_s]
     trips_files = []
     for vtype, share in (("car", 1 - van_share), ("delivery_van", van_share)):
         if share <= 0:
@@ -55,7 +61,7 @@ def generate_trips(net_file: Path, out_dir: Path, vtypes_file: Path, duration_s:
             "--begin", "0",
             "--end", str(duration_s),
             # the two types together add up to one vehicle every vehicle_every_s
-            "--period", f"{vehicle_every_s / share:.3f}",
+            "--period", *[f"{rate / share:.3f}" for rate in rates],
             "--seed", str(seed if vtype == "car" else seed + 1),
             "--prefix", f"{vtype}_",
             "--trip-attributes", f'type="{vtype}"',

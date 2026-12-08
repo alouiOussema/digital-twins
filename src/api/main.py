@@ -220,6 +220,8 @@ def drones(run_id: int):
 def models():
     """Latest scores of every congestion model, best first."""
     ev = cached(("evaluations",), lambda: source().model_evaluations())
+    # the sequence models (metrics with a horizon, "MAE@5min") have their own endpoint
+    ev = ev[~ev["metric"].str.contains("@", regex=False)] if not ev.empty else ev
     if ev.empty:
         return {"models": [], "best": None}
     metrics = ev.pivot_table(index="model_name", columns="metric", values="value")
@@ -237,6 +239,35 @@ def predictions(model_name: str, limit: int = Query(2500, ge=100, le=10000)):
     preds = cached(("predictions", model_name, limit),
                    lambda: source().predictions(model_name, limit))
     return records(preds)
+
+
+@app.get("/api/forecasting")
+def forecasting():
+    """LSTM / GRU and the models they are compared with: scores per horizon, learning curves."""
+    ev = cached(("evaluations",), lambda: source().model_evaluations())
+    seq = ev[ev["metric"].str.contains("@", regex=False)] if not ev.empty else ev
+    if seq.empty:
+        return {"horizons": [], "models": [], "curves": []}
+    parts = seq["metric"].str.split("@", n=1, expand=True)
+    seq = seq.assign(name=parts[0], at=parts[1])
+
+    scores = seq[seq["at"].str.endswith("min")].copy()
+    scores["horizon_min"] = scores["at"].str.removesuffix("min").astype(int)
+    table = scores.pivot_table(index=["model_name", "horizon_min"], columns="name",
+                               values="value").reset_index()
+    trained = seq.groupby("model_name")["trained_at"].max()
+
+    curves = seq[seq["at"].str.startswith("epoch")].copy()
+    curves["epoch"] = curves["at"].str.removeprefix("epoch").astype(int)
+    curves = curves.pivot_table(index=["model_name", "epoch"], columns="name",
+                                values="value").reset_index().sort_values(["model_name", "epoch"])
+    return clean({
+        "horizons": sorted(table["horizon_min"].unique().tolist()),
+        "models": [{"model_name": m, "trained_at": trained.get(m),
+                    "scores": records(part.drop(columns="model_name").sort_values("horizon_min"))}
+                   for m, part in table.groupby("model_name")],
+        "curves": records(curves),
+    })
 
 
 @app.get("/api/decision")

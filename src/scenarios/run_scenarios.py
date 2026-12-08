@@ -3,19 +3,24 @@
     S1_ground_only    all deliveries by van
     S2_ground_drones  same traffic, but eligible deliveries are flown by drones
                       (see drone_routes.py) and those vans are removed from SUMO
-    S3_ai_optimized   the AI model forecasts street speeds; an optimizer (OR-Tools)
+    S3a_ai_dispatch_only
+                      the AI model forecasts street speeds; an optimizer (OR-Tools)
                       chooses drone or van for each delivery to minimise total
-                      delivery time; vehicles route around streets forecast slow
-                      (see src/route_planning/)
+                      delivery time (ai_dispatch); vehicles keep normal routing
+    S3_ai_optimized   as S3a, and vehicles also route around streets forecast
+                      slow (ai_routing; see src/route_planning/)
 
-For each seed, both scenarios use exactly the same random trips, so the only
-difference is the drones. Each scenario run is saved to the database
+Comparing S3a with S3 separates the gain of smart dispatch from the effect of
+AI routing. The two flags are set per scenario in config.yaml.
+
+For each seed, every scenario uses exactly the same random trips, so the only
+differences are the drones and the AI. Each scenario run is saved to the database
 (traffic_stats, vehicle_trips, drone_missions, drone_positions and
 scenario_indicators), and a comparison table is printed.
 
 Run it from the project root, inside the container:
-    python -m src.scenarios.run_scenarios                   # S1, S2, S3, seeds 1-5
-    python -m src.scenarios.run_scenarios --scenarios S3_ai_optimized
+    python -m src.scenarios.run_scenarios                   # all scenarios, seeds 1-5
+    python -m src.scenarios.run_scenarios --scenarios S3a_ai_dispatch_only S3_ai_optimized
     python -m src.scenarios.run_scenarios --seeds 1 2       # quicker
     python -m src.scenarios.run_scenarios --no-db
 
@@ -180,8 +185,8 @@ def run_seed(seed: int, level: str, scenarios: list[str], net, speed_limits, arg
         if scenario_cfg.get("drones"):
             world = load_world(config)
             settings = dispatch_settings(config["drones"])
-            if scenario_cfg.get("ai_routing"):
-                # S3: the optimizer decides, using van times forecast by the AI model
+            if scenario_cfg.get("ai_dispatch"):
+                # S3a, S3: the optimizer decides, using van times forecast by the AI model
                 deliveries = van_deliveries_with_estimates(van_file, net, seed, settings,
                                                            ai["estimator"])
                 drones, positions, info = optimize(
@@ -245,7 +250,7 @@ def main() -> None:
     parser.add_argument("--scenarios", nargs="+", default=list(config["scenarios"]),
                         choices=list(config["scenarios"]))
     parser.add_argument("--model", default="random_forest_v1",
-                        help="congestion model used by S3 (default: random_forest_v1)")
+                        help="congestion model used by S3a and S3 (default: random_forest_v1)")
     parser.add_argument("--no-db", action="store_true", help="don't write to the database")
     args = parser.parse_args()
 
@@ -254,7 +259,8 @@ def main() -> None:
     speed_limits = pd.Series({e.getID(): e.getSpeed() for e in net.getEdges()})
 
     ai = None
-    if any(config["scenarios"][s].get("ai_routing") for s in args.scenarios):
+    if any(config["scenarios"][s].get("ai_dispatch") or config["scenarios"][s].get("ai_routing")
+           for s in args.scenarios):
         traffic = config["traffic"]
         print(f"Forecasting street speeds with {args.model}...")
         forecast = build_forecast(net, args.model, traffic["sim_duration_s"],

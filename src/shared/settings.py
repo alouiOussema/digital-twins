@@ -24,8 +24,13 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 @lru_cache
 def load_config() -> dict:
-    """Return the content of config.yaml as a dictionary (read once, then cached)."""
-    with open(CONFIG_FILE, encoding="utf-8") as f:
+    """Return the content of config.yaml as a dictionary (read once, then cached).
+
+    TWIN_CONFIG can name another file: the dashboard's layout simulations use
+    it to run the scenarios with a user's drone layout (src/api/layout_jobs.py).
+    """
+    config_file = Path(os.getenv("TWIN_CONFIG") or CONFIG_FILE)
+    with open(config_file, encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 

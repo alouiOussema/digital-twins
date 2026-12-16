@@ -103,6 +103,17 @@ class DatabaseSource:
             "      GROUP BY model_name) latest USING (model_name, trained_at)"
         )
 
+    def alerts(self, run_ids: list[int]) -> pd.DataFrame:
+        """Alerts raised by the attack detectors in these runs (S4)."""
+        if not run_ids:
+            return pd.DataFrame(columns=["run_id", "t_s", "detector", "target", "attack_id",
+                                         "lat", "lon", "message"])
+        return self._q(
+            "SELECT run_id, t_s, detector, target, attack_id, lat, lon, message FROM alerts "
+            "WHERE run_id = ANY(:ids) ORDER BY run_id, t_s",
+            {"ids": [int(r) for r in run_ids]},
+        )
+
     def predictions(self, model_name: str, limit: int = 4000) -> pd.DataFrame:
         """A random sample of predictions with their real value (for the scatter plot)."""
         return self._q(

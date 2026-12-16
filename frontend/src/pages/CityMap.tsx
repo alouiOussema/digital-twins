@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApi } from "../api";
 import Plot from "../components/Plot";
+import { circle } from "../components/geo";
 import { color, useTheme } from "../components/theme";
 import { bandColor, clock, scenarioColor, shortLabel, longLabel } from "../format";
 import { scenarioLabel } from "../summary";
@@ -28,17 +29,6 @@ function useMapHeight() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
   return h;
-}
-
-function circle(lat: number, lon: number, radius: number) {
-  const lats: number[] = [];
-  const lons: number[] = [];
-  for (let k = 0; k <= 48; k++) {
-    const a = (2 * Math.PI * k) / 48;
-    lats.push(lat + (radius * Math.sin(a)) / 111320);
-    lons.push(lon + (radius * Math.cos(a)) / (111320 * Math.cos((lat * Math.PI) / 180)));
-  }
-  return { lats, lons };
 }
 
 /** Index of the last position at or before time t (binary search). */

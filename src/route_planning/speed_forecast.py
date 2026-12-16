@@ -26,9 +26,11 @@ MIN_SPEED_MS = 0.5   # never forecast a full stop: it would make a street "infin
 
 
 def build_forecast(net, model_name: str, duration_s: int, interval_s: int,
-                   level: str = "peak") -> pd.DataFrame:
+                   level: str = "peak", tamper=None) -> pd.DataFrame:
     """Forecast speed of every street, in every interval.
 
+    tamper: if given, tamper(readings) -> readings changes the street readings
+        before they reach the model (attacks and their repair, src/security/).
     Returns a DataFrame: segment_id, interval_start_s, speed_ms, traveltime_s.
     """
     data_file = dataset_path()
@@ -41,6 +43,8 @@ def build_forecast(net, model_name: str, duration_s: int, interval_s: int,
     data = data[data["level"] == level]
     # A typical day: mean of each feature, per street and interval
     profile = data.groupby(["segment_id", "interval_start_s"], as_index=False)[FEATURES].mean()
+    if tamper is not None:
+        profile = tamper(profile)
 
     model = joblib.load(model_file)
     predicted = profile[["segment_id"]].copy()

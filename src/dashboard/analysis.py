@@ -19,6 +19,16 @@ SCENARIO_LABELS = {
 }
 BASELINE = "S1_ground_only"
 
+# S4 (under cyber-attack) is a stress test, not a choice: it has its own page
+# (Alerts) and stays out of the comparison and the decision.
+SECURITY_SCENARIOS = ["S4_no_attack", "S4_attacked", "S4_defended"]
+SECURITY_LABELS = {"S4_no_attack": "No attack", "S4_attacked": "Attacked, no defence",
+                   "S4_defended": "Attacked, defended"}
+
+
+def is_security(scenario: str) -> bool:
+    return str(scenario).startswith("S4")
+
 # Same threshold as the scenarios and the AI evaluation:
 # a street is congested when its speed is below 50% of the speed limit
 CONGESTION_RATIO = 0.5

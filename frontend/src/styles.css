@@ -1024,6 +1024,12 @@ h2 {
   gap: var(--s3);
 }
 
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s3);
+}
+
 .chart {
   margin: 0;
   min-width: 0;
@@ -1247,6 +1253,7 @@ h2 {
   }
 
   .two-col,
+  .three-col,
   .chart-grid {
     grid-template-columns: 1fr;
   }
@@ -1261,5 +1268,244 @@ h2 {
     animation: none !important;
     scroll-behavior: auto !important;
     transition: none !important;
+  }
+}
+
+/* ------------------------------------------------------------ drone layout */
+
+.lab {
+  display: grid;
+  grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: start;
+}
+
+.lab-form {
+  display: grid;
+  gap: var(--s3);
+}
+
+.lab-group {
+  margin: 0;
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+}
+
+.lab-group legend,
+.lab-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ink);
+  padding: 0 var(--s1);
+}
+
+.lab-group legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+}
+
+.lab-group.has-error {
+  border-color: var(--bad);
+}
+
+.slider {
+  display: grid;
+  gap: 2px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.slider-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.slider output {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.slider input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.field select {
+  width: 100%;
+}
+
+.check {
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+  font-size: 0.86rem;
+}
+
+.check input {
+  margin-top: 0.2rem;
+  accent-color: var(--accent);
+}
+
+.field-error {
+  color: var(--bad);
+  font-size: 0.84rem;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: none;
+}
+
+.lab-map {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.status {
+  font-weight: 600;
+}
+
+.status-done { color: var(--good); }
+.status-failed { color: var(--bad); }
+.status-running,
+.status-queued { color: var(--warn); }
+
+/* ------------------------------------------------------------ notifications */
+
+.toasts {
+  position: fixed;
+  right: var(--s5);
+  bottom: var(--s5);
+  z-index: 20;
+  display: grid;
+  gap: var(--s2);
+  width: min(24rem, calc(100vw - 2rem));
+}
+
+.toast {
+  display: flex;
+  gap: var(--s3);
+  align-items: flex-start;
+  padding: var(--s3) var(--s4);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.14);
+  animation: toast-in 220ms ease-out;
+}
+
+.toast-success { border-left-color: var(--good); }
+.toast-error { border-left-color: var(--bad); }
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.toast-text {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+.toast-title {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.toast-body {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.toast-link {
+  margin-top: var(--s1);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.toast-close {
+  border: 0;
+  background: none;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--muted);
+  padding: 0 0.2rem;
+}
+
+/* ------------------------------------------------------------ layout report */
+
+.report-head {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+
+.report-split {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
+  gap: var(--s3);
+  align-items: start;
+}
+
+.facts {
+  margin: 0;
+  display: grid;
+  gap: var(--s3);
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.progress {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+}
+
+@media (max-width: 1200px) {
+  .lab,
+  .report-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .rail,
+  .topbar,
+  .toasts,
+  .no-print {
+    display: none !important;
+  }
+
+  .shell {
+    display: block;
+  }
+
+  .content {
+    padding: 0;
+  }
+
+  .panel,
+  .vital,
+  .table-scroll,
+  .screen {
+    box-shadow: none;
+    break-inside: avoid;
   }
 }

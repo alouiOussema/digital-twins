@@ -8,26 +8,37 @@ import Scenarios from "./pages/Scenarios";
 import Model from "./pages/Model";
 import Forecast from "./pages/Forecast";
 import Decision from "./pages/Decision";
+import LayoutLab from "./pages/LayoutLab";
+import Report from "./pages/Report";
+import TrafficLights from "./pages/TrafficLights";
+import SecurityPage from "./pages/Security";
+import { JobsProvider, Toasts } from "./jobs";
 
 const VIEWS = [
   { id: "overview", label: "Overview", hint: "The answer in a few numbers" },
   { id: "map", label: "City map", hint: "Streets and drones through the hour" },
   { id: "scenarios", label: "Scenarios", hint: "Every indicator, side by side" },
   { id: "model", label: "AI model", hint: "Speed 5 minutes ahead" },
-  { id: "forecast", label: "Forecast", hint: "LSTM and GRU, up to 15 minutes", tag: "New" },
+  { id: "forecast", label: "Forecast", hint: "LSTM and GRU, up to 15 minutes" },
   { id: "decision", label: "Decision", hint: "Rank the strategies yourself" },
+  { id: "layout", label: "Drone layout", hint: "Move the hubs, simulate, get a report" },
+  { id: "lights", label: "Traffic lights", hint: "An AI agent runs the busiest junction" },
+  { id: "security", label: "Security", hint: "Cyber-attacks, detection and alerts", tag: "New" },
 ] as const;
-type ViewId = (typeof VIEWS)[number]["id"];
+type ViewId = (typeof VIEWS)[number]["id"] | "report";
 
-const viewFromHash = (): ViewId => {
-  const id = window.location.hash.replace("#", "");
-  return (VIEWS.find((v) => v.id === id)?.id ?? "overview") as ViewId;
+/** "#map" -> map; "#report/<id>" -> the report of one layout simulation. */
+const viewFromHash = (): { view: ViewId; arg: string | null } => {
+  const [id, arg] = window.location.hash.replace("#", "").split("/");
+  if (id === "report" && arg) return { view: "report", arg };
+  return { view: (VIEWS.find((v) => v.id === id)?.id ?? "overview") as ViewId, arg: null };
 };
 
 const levelName = (l: string) => (l === "peak" ? "Peak hour" : l === "offpeak" ? "Off-peak" : l);
 
 export default function App() {
-  const [view, setView] = useState<ViewId>(viewFromHash);
+  const [route, setRoute] = useState(viewFromHash);
+  const view = route.view;
   const [level, setLevel] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
   const [mode, setMode] = useThemeMode();
@@ -37,7 +48,7 @@ export default function App() {
 
   useEffect(() => {
     const onHash = () => {
-      setView(viewFromHash());
+      setRoute(viewFromHash());
       window.scrollTo({ top: 0 });
     };
     window.addEventListener("hashchange", onHash);
@@ -62,9 +73,10 @@ export default function App() {
     );
   }
 
-  const current = VIEWS.find((v) => v.id === view)!;
+  const current = view === "report" ? { label: "Layout report" } : VIEWS.find((v) => v.id === view)!;
 
   return (
+    <JobsProvider>
     <div className="shell">
       <aside className="rail">
         <div className="brand">
@@ -79,7 +91,8 @@ export default function App() {
           <ul>
             {VIEWS.map((v) => (
               <li key={v.id}>
-                <a href={`#${v.id}`} aria-current={view === v.id ? "page" : undefined}>
+                <a href={`#${v.id}`}
+                  aria-current={view === v.id || (view === "report" && v.id === "layout") ? "page" : undefined}>
                   <span className="nav-label">{v.label}</span>
                   {"tag" in v && <span className="nav-tag">{v.tag}</span>}
                   <span className="nav-hint">{v.hint}</span>
@@ -129,6 +142,14 @@ export default function App() {
         <main className="content">
           {view === "forecast" && meta.data ? (
             <Forecast />
+          ) : view === "lights" && meta.data ? (
+            <TrafficLights />
+          ) : view === "security" && meta.data ? (
+            <SecurityPage />
+          ) : view === "layout" && meta.data ? (
+            <LayoutLab />
+          ) : view === "report" && meta.data && route.arg ? (
+            <Report id={route.arg} meta={meta.data} />
           ) : !meta.data || summary.loading ? (
             <p className="loading">Loading the simulation results…</p>
           ) : summary.error ? (
@@ -150,6 +171,8 @@ export default function App() {
           ) : null}
         </main>
       </div>
+      <Toasts />
     </div>
+    </JobsProvider>
   );
 }

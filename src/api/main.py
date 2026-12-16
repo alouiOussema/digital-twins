@@ -1,7 +1,9 @@
 """HTTP API of the digital twin, used by the React dashboard (frontend/).
 
-It only reads: the database (or the sample data when the database can't be
-reached, see src/dashboard/data.py) and the calculations of src/dashboard/analysis.py.
+It reads the database (or the sample data when the database can't be reached,
+see src/dashboard/data.py) and the calculations of src/dashboard/analysis.py.
+It never writes to the database. The drone-layout endpoints (src/api/layout_jobs.py)
+run simulations in the background, in their own folder under generated/.
 
 Run it from the project root:
     uvicorn src.api.main:app --reload --port 8000
@@ -21,6 +23,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from src.api import layout_jobs
 from src.dashboard import analysis as an
 from src.dashboard.data import get_source
 from src.shared.settings import PROJECT_ROOT, load_config
@@ -77,14 +80,17 @@ def records(df: pd.DataFrame) -> list[dict]:
     return clean(df.to_dict(orient="records"))
 
 
-def runs_for(level: str) -> pd.DataFrame:
+def runs_for(level: str, security: bool = False) -> pd.DataFrame:
+    """The runs of a level: S1-S3, or only the S4 security runs (security=True)."""
     runs = cached(("runs",), lambda: source().scenario_runs())
-    return runs[runs["level"] == level]
+    runs = runs[runs["level"] == level]
+    return runs[runs["scenario"].map(an.is_security) == security]
 
 
-def indicators_for(level: str) -> pd.DataFrame:
+def indicators_for(level: str, security: bool = False) -> pd.DataFrame:
     ind = cached(("indicators",), lambda: source().indicators())
-    return ind[ind["level"] == level]
+    ind = ind[ind["level"] == level]
+    return ind[ind["scenario"].map(an.is_security) == security]
 
 
 def table_for(level: str) -> pd.DataFrame:
@@ -109,7 +115,7 @@ def meta():
         "scenarios": [
             {"id": s, "label": an.label(s),
              "description": config["scenarios"].get(s, {}).get("description", "")}
-            for s in an.ordered_scenarios(runs["scenario"])
+            for s in an.ordered_scenarios(runs["scenario"]) if not an.is_security(s)
         ],
         "levels": levels,
         "indicators": {k: {"label": v[0], "unit": v[1], "lower_is_better": v[2]}
@@ -290,6 +296,79 @@ def reload():
     """Forget the cached results, so the next requests read the database again."""
     _cache.clear()
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- AI traffic light
+
+@app.get("/api/traffic-lights")
+def traffic_lights():
+    """The AI traffic light: test results against the fixed and actuated plans,
+    the learning curve, and every light of the map ranked by waiting time.
+    Read from the files of src/traffic_control/ (generated/traffic_lights/)."""
+    config = load_config()
+    folder = PROJECT_ROOT / config["paths"]["generated"] / "traffic_lights"
+    import json
+
+    # the learning curve is shown while training runs, before any test result exists
+    summary_file = folder / "summary.json"
+    summary = json.loads(summary_file.read_text(encoding="utf-8")) if summary_file.exists() else None
+    if summary is not None and "lights" not in summary:
+        summary = None    # written by an older version of evaluate_lights.py
+    per_day = (pd.read_csv(folder / "evaluation.csv")
+               if summary is not None and (folder / "evaluation.csv").exists() else pd.DataFrame())
+    curve = []
+    # each trained version has its folder (runs/<name>/); show the one tested, else the config's
+    version = (summary or {}).get("model", config["traffic_lights"].get("model", "v1"))
+    monitor = folder / "runs" / version / "training.monitor.csv"
+    if monitor.exists():
+        episodes = pd.read_csv(monitor, skiprows=1)   # first line is Monitor's own header
+        # reward = -(stopped vehicles / 100) at each decision: back to vehicle-hours of waiting
+        # (from v2 on, the stopped vehicles on the exits count too)
+        every_s = config["traffic_lights"]["decision_every_s"]
+        waiting = -episodes["r"] * 100 * every_s / 3600
+        curve = [{"episode": i + 1, "waiting_veh_h": w, "trend": t} for i, (w, t) in enumerate(zip(
+            waiting, waiting.rolling(10, min_periods=1).mean()))]
+    return clean({"summary": summary, "per_day": records(per_day), "curve": curve})
+
+
+# ---------------------------------------------------------------- cyber-security (S4)
+
+@app.get("/api/security")
+def security(level: str = "peak"):
+    """Scenario S4: what the attacks do, how well they are detected, and the alerts.
+    Read from the S4 runs of the database (src/security/, src/scenarios/run_scenarios.py)."""
+    from src.security.attacks import attack_list
+
+    config = load_config()
+    runs = runs_for(level, security=True)
+    attacks = attack_list(config.get("security", {}))
+    if runs.empty or not hasattr(source(), "alerts"):
+        return clean({"available": False, "attacks": attacks, "scenarios": [], "indicators": {},
+                      "per_seed": [], "alerts": []})
+    ind = indicators_for(level, security=True)
+    scenarios = [s for s in an.SECURITY_SCENARIOS if s in set(runs["scenario"])]
+    means = ind.groupby(["scenario", "indicator"])["value"].mean().unstack("indicator")
+    per_seed = ind.pivot_table(index=["scenario", "seed"], columns="indicator", values="value").reset_index()
+    alerts = cached(("alerts", level), lambda: source().alerts(runs["run_id"].tolist()))
+    alerts = alerts.merge(runs[["run_id", "scenario", "seed"]], on="run_id")
+    return clean({
+        "available": True,
+        "attacks": attacks,
+        "scenarios": [{"id": s, "label": an.SECURITY_LABELS.get(s, s),
+                       "description": config["scenarios"].get(s, {}).get("description", "")}
+                      for s in scenarios],
+        "seeds": sorted(runs["seed"].dropna().astype(int).unique().tolist()),
+        "indicators": {s: {k: v for k, v in means.loc[s].items() if pd.notna(v)}
+                       for s in scenarios if s in means.index},
+        "per_seed": records(per_seed),
+        "alerts": records(alerts.drop(columns="run_id")),
+    })
+
+
+# ---------------------------------------------------------------- drone layouts
+
+# preview and background simulations of a user's drone layout (never written to the database)
+app.include_router(layout_jobs.router)
 
 
 # ---------------------------------------------------------------- the built React app

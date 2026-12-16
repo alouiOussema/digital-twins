@@ -10,13 +10,24 @@ import re
 
 import pandas as pd
 
-SCENARIOS = ["S1_ground_only", "S2_ground_drones", "S3_ai_optimized"]
+SCENARIOS = ["S1_ground_only", "S2_ground_drones", "S3a_ai_dispatch_only", "S3_ai_optimized"]
 SCENARIO_LABELS = {
     "S1_ground_only": "S1 · Ground only",
     "S2_ground_drones": "S2 · Ground + drones",
+    "S3a_ai_dispatch_only": "S3a · AI dispatch only",
     "S3_ai_optimized": "S3 · AI-optimized",
 }
 BASELINE = "S1_ground_only"
+
+# S4 (under cyber-attack) is a stress test, not a choice: it has its own page
+# (Alerts) and stays out of the comparison and the decision.
+SECURITY_SCENARIOS = ["S4_no_attack", "S4_attacked", "S4_defended"]
+SECURITY_LABELS = {"S4_no_attack": "No attack", "S4_attacked": "Attacked, no defence",
+                   "S4_defended": "Attacked, defended"}
+
+
+def is_security(scenario: str) -> bool:
+    return str(scenario).startswith("S4")
 
 # Same threshold as the scenarios and the AI evaluation:
 # a street is congested when its speed is below 50% of the speed limit
@@ -73,7 +84,7 @@ def parse_notes(notes: str | None) -> tuple[str | None, int | None]:
 
 
 def ordered_scenarios(names) -> list[str]:
-    """The scenarios present, S1 -> S2 -> S3 first, any others after."""
+    """The scenarios present, S1 -> S2 -> S3a -> S3 first, any others after."""
     names = list(dict.fromkeys(names))
     return [s for s in SCENARIOS if s in names] + [s for s in names if s not in SCENARIOS]
 

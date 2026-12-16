@@ -76,3 +76,19 @@ def test_decision_follows_the_weights():
     # weights are kept between 0 and 5
     clipped = client.get("/api/decision", params={"vehicle_km": 50}).json()
     assert clipped["weights"]["vehicle_km"] == 5
+
+
+def test_forecasting_scores_per_horizon():
+    data = client.get("/api/forecasting").json()
+    assert data["horizons"] == [5, 10, 15]
+    names = {m["model_name"] for m in data["models"]}
+    assert {"gru_v2", "lstm_v2", "baseline_seq"} <= names
+    gru = next(m for m in data["models"] if m["model_name"] == "gru_v2")
+    assert [s["horizon_min"] for s in gru["scores"]] == [5, 10, 15]
+    assert all(s["MAE"] > 0 for s in gru["scores"])
+    assert any(c["model_name"] == "gru_v2" and c["epoch"] == 1 for c in data["curves"])
+
+
+def test_models_endpoint_leaves_out_the_sequence_models():
+    names = {m["model_name"] for m in client.get("/api/models").json()["models"]}
+    assert not any(n.endswith("_seq") or n.startswith(("gru", "lstm")) for n in names)

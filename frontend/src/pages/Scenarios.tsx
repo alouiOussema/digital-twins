@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useApi } from "../api";
 import Plot from "../components/Plot";
+import { useTheme } from "../components/theme";
 import { formatChange, formatValue, isImprovement, scenarioColor, shortLabel } from "../format";
 import { cell, scenarioLabel } from "../summary";
 import type { Meta, Summary } from "../types";
@@ -14,6 +15,7 @@ export default function Scenarios({ meta, summary }: { meta: Meta; summary: Summ
   const perSeed = useApi<{ scenario: string; seed: number; value: number }[]>(
     `/indicators/${daily}`, { level: summary.level });
 
+  const theme = useTheme();
   const toggle = (i: string) =>
     setChosen((c) => (c.includes(i) ? c.filter((x) => x !== i) : [...c, i]));
 
@@ -25,10 +27,10 @@ export default function Scenarios({ meta, summary }: { meta: Meta; summary: Summ
         type: "scatter", mode: "markers", name: shortLabel(scenarioLabel(meta, s)),
         x: rows.map(() => shortLabel(scenarioLabel(meta, s))), y: rows.map((r) => r.value),
         text: rows.map((r) => `Day ${r.seed}`), hovertemplate: "%{text}: %{y:,.1f}<extra></extra>",
-        marker: { size: 12, color: scenarioColor(s), opacity: 0.9, line: { width: 1, color: "#0a1a3a" } },
+        marker: { size: 12, color: scenarioColor(s), opacity: 0.9, line: { width: 1, color: theme.panel } },
       };
     });
-  }, [perSeed.data, summary, meta]);
+  }, [perSeed.data, summary, meta, theme]);
 
   return (
     <article className="page">
@@ -67,11 +69,11 @@ export default function Scenarios({ meta, summary }: { meta: Meta; summary: Summ
                   // times are charted in minutes, like the labels
                   y: cells.map((c) => (c?.mean == null ? null : info?.unit === "s" ? c.mean / 60 : c.mean)),
                   error_y: { type: "data", array: cells.map((c) => (info?.unit === "s" ? (c?.std ?? 0) / 60 : c?.std ?? 0)),
-                    color: "#e8f1ff", thickness: 1.2, width: 6 },
+                    color: theme.ink, thickness: 1.2, width: 6 },
                   marker: { color: summary.scenarios.map(scenarioColor) },
                   text: cells.map((c) => formatValue(c?.mean, info)),
                   textposition: "inside", insidetextanchor: "start",
-                  textfont: { color: "#06122b", family: "Barlow Semi Condensed, Barlow, sans-serif", size: 15 },
+                  textfont: { color: "#ffffff", size: 13 },
                   hovertemplate: "%{x}: %{text}<extra></extra>",
                 }]}
                 layout={{ margin: { l: 44, r: 8, t: 16, b: 32 }, showlegend: false, bargap: 0.45,
@@ -133,8 +135,14 @@ export default function Scenarios({ meta, summary }: { meta: Meta; summary: Summ
           </select>
         </label>
         {dailyChart && (
-          <Plot height={280} label="Indicator value for each simulated day" data={dailyChart}
-            layout={{ showlegend: false, margin: { l: 56, r: 8, t: 16, b: 32 } }} />
+          <figure className="chart" style={{ marginTop: "0.75rem" }}>
+            <figcaption>
+              {meta.indicators[daily]?.label ?? daily}
+              <span className="dir">one dot per simulated day</span>
+            </figcaption>
+            <Plot height={280} label="Indicator value for each simulated day" data={dailyChart}
+              layout={{ showlegend: false, margin: { l: 56, r: 8, t: 16, b: 32 } }} />
+          </figure>
         )}
       </section>
     </article>

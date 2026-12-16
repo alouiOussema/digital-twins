@@ -29,6 +29,8 @@ tables involved.
 | `congestion_predictions` | congestion_prediction | route_planning, dashboard | Predicted traffic per street |
 | `model_evaluations` | congestion_prediction | dashboard | Accuracy of each model |
 | `scenario_indicators` | scenarios | dashboard | Final indicators per run |
+| `attacks` | scenarios (S4, security) | dashboard | Cyber-attacks simulated in a run |
+| `alerts` | scenarios (S4, security) | dashboard | Alerts raised by the attack detectors |
 
 ## Tables
 
@@ -39,7 +41,7 @@ One row each time someone runs a scenario.
 | Column | Type | Description |
 |---|---|---|
 | `run_id` | integer, generated | Unique identifier |
-| `scenario` | text | `S1_ground_only`, `S2_ground_drones` or `S3_ai_optimized` |
+| `scenario` | text | `S1_ground_only`, `S2_ground_drones`, `S3a_ai_dispatch_only` or `S3_ai_optimized` |
 | `created_by` | text | Team member's name |
 | `created_at` | timestamp | When the run started |
 | `status` | text | `running`, `completed` or `failed` |
@@ -164,6 +166,34 @@ The final numbers that compare the scenarios.
 
 Storing indicators as rows means adding a new indicator never requires
 changing the table.
+
+### `attacks`
+
+The cyber-attacks simulated in a run of scenario S4 (see `docs/threat_model.md`).
+
+| Column | Type | Description |
+|---|---|---|
+| `run_id` | integer | → `runs` |
+| `attack_id` | text | Name of the attack in the run |
+| `kind` | text | `gps_spoofing`, `gps_jamming`, `traffic_injection` or `light_sensors` |
+| `target` | text | What it hits, in words |
+| `start_s`, `end_s` | number | When it is active (seconds into the run) |
+| `lat`, `lon`, `radius_m` | number | Area of a GPS attack (empty for the others) |
+
+### `alerts`
+
+One row per alert raised by a detector in a run of scenario S4.
+
+| Column | Type | Description |
+|---|---|---|
+| `alert_id` | integer | Generated |
+| `run_id` | integer | → `runs` |
+| `t_s` | number | When it was raised |
+| `detector` | text | `drone_residual`, `drone_speed`, `drone_gap`, `traffic_data` or `light_sensors` |
+| `target` | text | Drone mission, street or traffic light concerned |
+| `attack_id` | text | The attack it caught; empty for a false alarm |
+| `lat`, `lon` | number | Where (empty when unknown) |
+| `message` | text | Explanation in words |
 
 ## Changing this contract
 

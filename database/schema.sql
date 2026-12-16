@@ -119,3 +119,33 @@ CREATE TABLE IF NOT EXISTS scenario_indicators (
     unit            TEXT,
     PRIMARY KEY (run_id, indicator)
 );
+-- Cyber-attacks simulated in a run (scenario S4, src/security/)
+CREATE TABLE IF NOT EXISTS attacks (
+    run_id          BIGINT NOT NULL REFERENCES runs (run_id) ON DELETE CASCADE,
+    attack_id       TEXT   NOT NULL,
+    kind            TEXT   NOT NULL CHECK (kind IN ('gps_spoofing', 'gps_jamming',
+                                                    'traffic_injection', 'light_sensors')),
+    target          TEXT   NOT NULL,
+    start_s         DOUBLE PRECISION NOT NULL,
+    end_s           DOUBLE PRECISION NOT NULL,
+    lat             DOUBLE PRECISION,
+    lon             DOUBLE PRECISION,
+    radius_m        DOUBLE PRECISION CHECK (radius_m > 0),
+    PRIMARY KEY (run_id, attack_id),
+    CHECK (end_s > start_s)
+);
+
+-- Alerts raised by the detectors (attack_id is empty for a false alarm)
+CREATE TABLE IF NOT EXISTS alerts (
+    alert_id        BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    run_id          BIGINT NOT NULL REFERENCES runs (run_id) ON DELETE CASCADE,
+    t_s             DOUBLE PRECISION NOT NULL,
+    detector        TEXT   NOT NULL,
+    target          TEXT   NOT NULL,
+    attack_id       TEXT,
+    lat             DOUBLE PRECISION,
+    lon             DOUBLE PRECISION,
+    message         TEXT   NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_alerts_run ON alerts (run_id, t_s);

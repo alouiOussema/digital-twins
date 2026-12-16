@@ -30,6 +30,78 @@ traffic:
     offpeak: 3.0
     peak: 1.5
 
+# AI traffic light (reinforcement learning), see src/traffic_control/
+# The agent controls ONE junction; the 18 other lights keep their fixed plans.
+traffic_lights:
+  # Busiest light in the S1 peak run (8.5 vehicle-hours of waiting, 33 s per
+  # vehicle): Avenue des Trois Fontaines / Avenue du Ponceau.
+  junction: joinedS_1867224771_1867224774_cluster_1147994018_221138694_221138699_4979736553
+  decision_every_s: 5         # the agent chooses a phase every 5 simulated seconds
+  min_green_s: 10             # a green stays at least 10 s (safety, no flicker)
+  yellow_s: 3                 # amber between two greens
+  train_seeds: [101, 120]     # simulated days for training (never the test days 1-5)
+  train_steps: 100000         # decisions seen in training (about 140 simulated hours)
+  test_seeds: [1, 5]          # same days as the scenarios
+  model: v3                   # trained version shown on the dashboard (runs/<model>/)
+
+# Cyber-attacks and their detection (scenario S4), see docs/threat_model.md
+# and src/security/. The same attacks hit every simulated day.
+security:
+  gps_spoofing:               # fake GPS transmitter just north of hub A (CY Tech)
+    enabled: true
+    lat: 49.0345
+    lon: 2.0667
+    radius_m: 300
+    start_s: 600
+    end_s: 3000
+    drift_ms: 3               # how fast it drags the believed position (slow, to stay unnoticed)
+    direction_deg: 90         # towards the east
+    fail_distance_m: 100      # this far off course, the parcel lands in the wrong place
+  gps_jamming:                # jammer just east of hub B (Les 3 Fontaines)
+    enabled: true
+    lat: 49.0400
+    lon: 2.0840
+    radius_m: 250
+    start_s: 600
+    end_s: 3000
+    jammed_speed_factor: 0.6  # a defended drone flies slower on inertial navigation
+  traffic_injection:          # false "empty street" readings fed to the AI forecast
+    enabled: true
+    streets: 15               # the busiest streets of the typical peak hour
+    start_s: 900
+    end_s: 2700
+  light_sensors:              # the AI traffic light's sensors report empty approaches
+    enabled: true
+    approaches: 3             # the longest approaches (where queues build up)
+    start_s: 1200
+    end_s: 2400
+  detection:
+    speed_margin: 0.2             # GPS speed above 1.2 x cruise speed is impossible
+    position_residual_m: 60       # GPS this far from inertial navigation is not trusted
+    gap_factor: 3                 # 3 missing reports in a row = signal lost
+    isolation_contamination: 0.005  # share of normal readings the forest calls odd
+    street_z: 4                   # a reading 4 standard deviations from that street's usual
+    z_floor: 2                    # smallest standard deviation used (vehicles)
+    cusum_slack: 1.5              # deviations up to 1.5 standard deviations are normal noise
+    cusum_limit: 3.0              # alarm once the excess adds up to 3 (about 2 odd readings in a row)
+    sensor_disagree_veh: 4        # light sensors and camera differ by more than 4 vehicles
+    sensor_disagree_steps: 3      # ... at 3 decisions in a row (15 s): safe mode
+    safe_mode_release_steps: 12   # back to the AI after 60 s of agreement
+
+# Sequence forecasting (LSTM / GRU): longer runs, finer steps.
+# Each run plays 3 hours with traffic rising from off-peak to peak and back,
+# summarized every minute, so every street gets a 180-step time series.
+# This data stays in local files (generated/ml/sequences/): too big for the database.
+forecasting:
+  sim_duration_s: 10800       # 3 hours
+  interval_s: 60              # one value per street every minute
+  # One new vehicle every X seconds, for 6 equal blocks of 30 minutes
+  vehicle_every_s_profile: [3.0, 2.2, 1.5, 1.5, 2.2, 3.0]
+  seeds: 24                   # number of simulated days
+  test_seeds: 4               # the last ones, never seen in training
+  history_steps: 15           # the model reads the last 15 minutes...
+  horizons_steps: [5, 10, 15] # ...and predicts the speed 5, 10 and 15 minutes ahead
+
 # Drones
 drones:
   cruise_speed_ms: 15         # about 54 km/h
@@ -39,14 +111,16 @@ drones:
   max_payload_kg: 2.5
   position_log_every_s: 5     # how often a drone's position is saved
 
-  # Take-off and landing bases (placeholders: check them on the map)
+  # Take-off and landing bases, on real sites (positions from OpenStreetMap)
   hubs:
-    - {id: HUB_A, lat: 49.0365, lon: 2.0640}
-    - {id: HUB_B, lat: 49.0340, lon: 2.0790}
+    - {id: HUB_A, lat: 49.03198, lon: 2.06666}   # surface car park next to CY Tech (south-west)
+    - {id: HUB_B, lat: 49.03905, lon: 2.08025}   # multi-storey car park, Les 3 Fontaines shopping centre
 
-  # Circles the drones must avoid (placeholder)
+  # Circles the drones must avoid: the Cergy-Préfecture RER station and the
+  # Préfecture square (crowds, trains and buses, government buildings).
+  # Hub B sits just north of it, so drones flying south must go around.
   no_fly_zones:
-    - {id: NFZ_1, lat: 49.0360, lon: 2.0715, radius_m: 250}
+    - {id: NFZ_1, lat: 49.0366, lon: 2.0796, radius_m: 200}
 
   # Missions used by scenarios S2 and S3 (placeholders)
   missions:
@@ -57,19 +131,60 @@ drones:
     - {id: M005, type: parcel,    hub: HUB_A, lat: 49.0380, lon: 2.0810, payload_kg: 3.0, depart_s: 1200}
 
 # The three scenarios required by the brief
+# ai_dispatch: the optimizer (OR-Tools) chooses drone or van for each delivery,
+#              using van travel times forecast by the AI model
+# ai_routing:  vehicles in SUMO choose their route with the AI speed forecast
+# S3a turns on dispatch only, to separate its effect from AI routing.
 scenarios:
   S1_ground_only:
     description: Conventional ground transport, no drones
     traffic: peak
     drones: false
+    ai_dispatch: false
     ai_routing: false
   S2_ground_drones:
     description: Ground transport plus drone parcel delivery
     traffic: peak
     drones: true
+    ai_dispatch: false
+    ai_routing: false
+  S3a_ai_dispatch_only:
+    description: AI-optimized drone/van assignment, normal vehicle routing
+    traffic: peak
+    drones: true
+    ai_dispatch: true
     ai_routing: false
   S3_ai_optimized:
     description: AI traffic prediction and optimized ground-air mobility
     traffic: peak
     drones: true
+    ai_dispatch: true
     ai_routing: true
+  # S4: S3 with the AI traffic light, under cyber-attack or not (security: block)
+  S4_no_attack:
+    description: S3 with the AI traffic light, no attack, attack detectors on
+    traffic: peak
+    drones: true
+    ai_dispatch: true
+    ai_routing: true
+    ai_lights: true
+    attacks: false
+    defence: true
+  S4_attacked:
+    description: S3 with the AI traffic light under cyber-attack, no defence
+    traffic: peak
+    drones: true
+    ai_dispatch: true
+    ai_routing: true
+    ai_lights: true
+    attacks: true
+    defence: false
+  S4_defended:
+    description: S3 with the AI traffic light under cyber-attack, attacks detected and handled
+    traffic: peak
+    drones: true
+    ai_dispatch: true
+    ai_routing: true
+    ai_lights: true
+    attacks: true
+    defence: true

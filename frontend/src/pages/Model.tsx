@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { useApi } from "../api";
 import Plot from "../components/Plot";
+import { color, useTheme } from "../components/theme";
 import type { Meta, ModelRow, Prediction } from "../types";
 
-const MODEL_COLORS = ["#22d3ee", "#b57cff", "#34e39b", "#ffc53d"];
+const MODEL_COLORS = ["--model-lstm", "--model-gru", "--model-gb", "--model-rf"];
 const METRICS = ["MAE", "RMSE", "MAE_peak", "MAE_offpeak"];
 const METRIC_LABELS: Record<string, string> = {
   MAE: "Average<br>error",
@@ -18,6 +19,7 @@ const pretty = (name: string) =>
 const num = (v: unknown) => (typeof v === "number" ? v : null);
 
 export default function Model({ meta }: { meta: Meta }) {
+  const theme = useTheme();
   const models = useApi<{ models: ModelRow[]; best: string | null }>("/models");
   const [picked, setPicked] = useState<string | null>(null);
   const best = models.data?.best ?? null;
@@ -25,11 +27,11 @@ export default function Model({ meta }: { meta: Meta }) {
   const preds = useApi<Prediction[]>(selected ? `/models/${selected}/predictions` : null, { limit: 2500 });
 
   const colorOf = useMemo(() => {
-    const map: Record<string, string> = { baseline: "#5e77a8" };
+    const map: Record<string, string> = { baseline: color("--model-base") };
     (models.data?.models ?? []).filter((m) => m.model_name !== "baseline")
-      .forEach((m, i) => (map[m.model_name] = MODEL_COLORS[i % MODEL_COLORS.length]));
+      .forEach((m, i) => (map[m.model_name] = color(MODEL_COLORS[i % MODEL_COLORS.length])));
     return map;
-  }, [models.data]);
+  }, [models.data, theme]);
 
   if (models.loading) return <p className="loading">Loading the model scores…</p>;
   if (!models.data || models.data.models.length === 0)
@@ -59,12 +61,12 @@ export default function Model({ meta }: { meta: Meta }) {
             return {
               type: "scattergl", mode: "markers", name: congested ? "Congested in reality" : "Flowing in reality",
               x: part.map((p) => p.actual_speed_ms), y: part.map((p) => p.predicted_speed_ms),
-              marker: { size: 5, opacity: 0.45, color: congested ? "#ff3d71" : "#22d3ee" },
+              marker: { size: 5, opacity: 0.45, color: congested ? color("--band-3") : color("--model-lstm") },
               hovertemplate: "real %{x:.1f} m/s · predicted %{y:.1f} m/s<extra></extra>",
             };
           }),
           { type: "scatter", mode: "lines", name: "Perfect prediction", x: [0, top], y: [0, top],
-            line: { color: "#e8f1ff", dash: "dash", width: 1 }, hoverinfo: "skip" },
+            line: { color: theme.muted, dash: "dash", width: 1 }, hoverinfo: "skip" },
         ];
       })()
     : null;

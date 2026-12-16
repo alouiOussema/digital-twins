@@ -49,7 +49,7 @@ def drone_options(delivery: Delivery, world: DroneWorld, local: LocalMap) -> lis
 
 
 def optimize(deliveries: list[Delivery], world: DroneWorld, local: LocalMap, settings: dict,
-             time_limit_s: float = 30) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+             work_limit: float = 60) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     """Choose van or drone for each delivery. Returns (missions, positions, solver info)."""
     model = cp_model.CpModel()
     max_wait = int(settings["max_wait_s"])
@@ -90,8 +90,14 @@ def optimize(deliveries: list[Delivery], world: DroneWorld, local: LocalMap, set
     model.Minimize(sum(objective))
 
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = time_limit_s
+    # Stop after a fixed amount of solver WORK, not of clock time, with the 8 workers
+    # taking turns (interleave_search): the same deliveries always get the same plan,
+    # however busy the computer is. A 30 s clock limit gave different S3 results
+    # from one run to the next. work_limit 60 takes about 55 s here.
     solver.parameters.num_workers = 8
+    solver.parameters.interleave_search = True
+    solver.parameters.max_deterministic_time = work_limit
+    solver.parameters.max_time_in_seconds = 20 * work_limit   # safety net only
     status = solver.Solve(model)
     info = {"status": solver.StatusName(status), "objective": solver.ObjectiveValue()
             if status in (cp_model.OPTIMAL, cp_model.FEASIBLE) else None,

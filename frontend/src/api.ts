@@ -43,3 +43,24 @@ export function useApi<T>(path: string | null, params?: Record<string, string | 
 
   return state;
 }
+
+/** POST JSON to the API. Errors carry the API's message (and its list of rule errors, if any). */
+export async function postJSON<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    let detail: string = response.statusText;
+    try {
+      const d = (await response.json()).detail;
+      detail = typeof d === "string" ? d : d?.errors?.map((e: { message: string }) => e.message).join(" ")
+        ?? "The values sent were refused.";
+    } catch {
+      /* not JSON */
+    }
+    throw new Error(detail);
+  }
+  return response.json() as Promise<T>;
+}

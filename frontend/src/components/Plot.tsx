@@ -2,6 +2,8 @@ import Plotly from "plotly.js-dist-min";
 import { useEffect, useRef } from "react";
 import { useTheme } from "./theme";
 
+const SANS = "IBM Plex Sans, system-ui, sans-serif";
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Props {
   data: any[];
@@ -24,11 +26,14 @@ export default function Plot({ data, layout, height = 320, className, label }: P
       margin: { l: 48, r: 16, t: 16, b: 40 },
       paper_bgcolor: "rgba(0,0,0,0)",
       plot_bgcolor: "rgba(0,0,0,0)",
-      font: { family: "Barlow, system-ui, sans-serif", size: 13, color: theme.ink },
-      xaxis: { gridcolor: theme.rule, zerolinecolor: theme.rule, linecolor: theme.rule },
-      yaxis: { gridcolor: theme.rule, zerolinecolor: theme.rule, linecolor: theme.rule },
+      font: { family: SANS, size: 12.5, color: theme.ink },
+      xaxis: { gridcolor: theme.rule, zerolinecolor: theme.rule, linecolor: theme.rule,
+        tickfont: { family: SANS, size: 11.5, color: theme.muted } },
+      yaxis: { gridcolor: theme.rule, zerolinecolor: theme.rule, linecolor: theme.rule,
+        tickfont: { family: SANS, size: 11.5, color: theme.muted } },
       legend: { orientation: "h", y: -0.18, x: 0 },
-      hoverlabel: { font: { family: "Barlow, system-ui, sans-serif" } },
+      hoverlabel: { bgcolor: theme.panel, bordercolor: theme.rule,
+        font: { family: SANS, color: theme.ink } },
     };
     const merged = {
       ...base,

@@ -40,8 +40,14 @@ VEHICLE_TYPES = """<additional>
 
 
 def generate_trips(net_file: Path, out_dir: Path, vtypes_file: Path, duration_s: int,
-                   vehicle_every_s: float, van_share: float, seed: int) -> list[Path]:
-    """Create random trips: cars and delivery vans, one new vehicle every X seconds."""
+                   vehicle_every_s: float | list[float], van_share: float,
+                   seed: int) -> list[Path]:
+    """Create random trips: cars and delivery vans, one new vehicle every X seconds.
+
+    vehicle_every_s can be a list: SUMO then splits the duration into equal
+    blocks and uses one value per block (e.g. off-peak -> peak -> off-peak).
+    """
+    rates = vehicle_every_s if isinstance(vehicle_every_s, list) else [vehicle_every_s]
     trips_files = []
     for vtype, share in (("car", 1 - van_share), ("delivery_van", van_share)):
         if share <= 0:
@@ -55,7 +61,7 @@ def generate_trips(net_file: Path, out_dir: Path, vtypes_file: Path, duration_s:
             "--begin", "0",
             "--end", str(duration_s),
             # the two types together add up to one vehicle every vehicle_every_s
-            "--period", f"{vehicle_every_s / share:.3f}",
+            "--period", *[f"{rate / share:.3f}" for rate in rates],
             "--seed", str(seed if vtype == "car" else seed + 1),
             "--prefix", f"{vtype}_",
             "--trip-attributes", f'type="{vtype}"',
@@ -70,11 +76,13 @@ def generate_trips(net_file: Path, out_dir: Path, vtypes_file: Path, duration_s:
 def run_sumo(net_file: Path, trips_files: list[Path], vtypes_file: Path, out_dir: Path,
              duration_s: int, stats_interval_s: int, seed: int,
              log_file: Path | None = None,
-             extra_args: list[str] | None = None) -> tuple[Path, Path]:
+             extra_args: list[str] | None = None, runner=None) -> tuple[Path, Path]:
     """Run SUMO and return the paths of its two output files.
 
     log_file: if given, SUMO's report goes there instead of the screen.
     extra_args: more SUMO options (e.g. a weight file for AI routing in S3).
+    runner: if given, runner(command, out_dir, duration_s, log) runs SUMO instead,
+        to control traffic lights while it runs (src/traffic_control/city_lights.py).
     """
     edgedata_file = out_dir / "edgedata.xml"
     tripinfo_file = out_dir / "tripinfo.xml"
@@ -90,7 +98,7 @@ def run_sumo(net_file: Path, trips_files: list[Path], vtypes_file: Path, out_dir
     log = open(log_file, "w") if log_file else None
     if not log:
         print(f"Running SUMO for {duration_s} simulated seconds...")
-    subprocess.run([
+    cmd = [
         "sumo",
         "--net-file", str(net_file),
         "--route-files", ",".join(str(f) for f in trips_files),
@@ -105,7 +113,11 @@ def run_sumo(net_file: Path, trips_files: list[Path], vtypes_file: Path, out_dir
         "--no-warnings",
         "--duration-log.statistics",
         *(extra_args or []),
-    ], check=True, stdout=log, stderr=subprocess.STDOUT if log else None)
+    ]
+    if runner is not None:
+        runner(cmd, out_dir, duration_s, log)
+    else:
+        subprocess.run(cmd, check=True, stdout=log, stderr=subprocess.STDOUT if log else None)
     if log:
         log.close()
     return edgedata_file, tripinfo_file
